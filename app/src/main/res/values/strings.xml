@@ -431,4 +431,106 @@
     <string name="timeline_empty">No movement recorded today yet.</string>
     <string name="timeline_route">Show the route on the map</string>
     <string name="timeline_range">%1$s – %2$s</string>
+
+    <!-- v6.0 UI & Features -->
+    <string name="role_subtitle">Clear parental supervision — and the child always knows</string>
+    <string name="role_parent_desc">Manage screen time, apps, safe zones, internet, and call filtering.</string>
+    <string name="role_parent_btn">Continue as Parent</string>
+    <string name="role_child_desc">Set up supervision and allow your child to request extra time or send SOS.</string>
+    <string name="role_child_btn">Continue as Child</string>
+
+    <string name="tab_apps_logs">Apps &amp; Logs</string>
+    <string name="show_qr_code">Show pairing QR</string>
+    <string name="scan_qr_code">Scan QR code</string>
+    <string name="qr_pair_title">Scan to pair</string>
+    <string name="copy_code">Copy code</string>
+    <string name="code_copied">Code copied: %1$s</string>
+    <string name="qr_scan_unavailable">QR scanner unavailable on this device — enter the 6-letter code manually.</string>
+
+    <string name="chip_add_child">+ Add child</string>
+    <string name="add_child_title">Add another child</string>
+    <string name="add_child_new">Create a new child code</string>
+    <string name="remove_child_title">Remove child from list</string>
+    <string name="remove_child_confirm">Remove %1$s from this phone\'s switcher? You can re-join with its code later.</string>
+
+    <string name="child_parent_setup">⚙ Parent setup</string>
+    <string name="child_done_setup">✓ Done</string>
+    <string name="child_missing_perm_title">Supervision permissions needed</string>
+    <string name="child_fix_setup">Open parent setup</string>
+    <string name="perm_short_usage">Usage access</string>
+    <string name="perm_short_acc">App guard</string>
+    <string name="perm_short_admin">Device admin</string>
+    <string name="perm_short_vpn">Internet filter</string>
+    <string name="enter_parent_pin">Parent PIN</string>
+    <string name="parent_pin_title">Parent PIN (child setup lock)</string>
+    <string name="wrong_pin">Incorrect PIN</string>
+
+    <string name="at_zone">At %1$s</string>
+    <string name="dash_protection_ok">✓ All protections active</string>
+    <string name="state_locked">🔒 Phone is locked</string>
+    <string name="state_unlocked">🔓 Phone is unlocked</string>
+    <string name="state_net_off">⛔ Internet is paused</string>
+    <string name="state_net_safe">🛡 Safe browsing is on</string>
+    <string name="state_net_on">🌐 Internet is on</string>
+    <string name="chip_15m">+15m</string>
+    <string name="chip_30m">+30m</string>
+    <string name="chip_1h">+1h</string>
+    <string name="chip_2h">+2h</string>
+    <string name="quick_bonus_15">🎁 +15m bonus</string>
+    <string name="quick_bonus_30">🎁 +30m bonus</string>
+    <string name="bonus_granted_toast">Added %1$s bonus for today</string>
+
+    <string name="sec_apps">Apps</string>
+    <string name="sec_calls">Calls &amp; Places</string>
+    <string name="sec_live">Live</string>
+    <string name="filter_all">All</string>
+    <string name="filter_used">Used today</string>
+    <string name="filter_blocked">Restricted</string>
+    <string name="call_log_title">Call log</string>
+    <string name="no_calls_yet">No calls recorded yet.</string>
+    <string name="recent_alerts_title">Recent alerts</string>
+    <string name="call_missed">missed</string>
+    <string name="call_rejected">rejected</string>
+    <string name="block_number">Block</string>
+    <string name="unblock_number">Unblock</string>
+
+    <string name="set_card_schedule">Screen time &amp; schedules</string>
+    <string name="set_card_web">Safe browsing &amp; controls</string>
+    <string name="set_card_family">Family, PIN &amp; language</string>
+    <string name="rules_count">%1$d rules</string>
+    <string name="safe_browsing_on">Safe browsing on</string>
+    <string name="safe_browsing_off">Safe browsing off</string>
+    <string name="domains_count">%1$d blocked sites</string>
+    <string name="tasks_count">%1$d reward tasks</string>
+    <string name="add_custom_rule">+ Custom schedule</string>
+    <string name="rule_enabled">Enabled</string>
+    <string name="rule_paused">Paused</string>
+    <string name="rule_name_hint">Rule name (e.g. Evening)</string>
+    <string name="rule_from_time">From: %1$s</string>
+    <string name="rule_to_time">To: %1$s</string>
+    <string name="day_sun">Sun</string>
+    <string name="day_mon">Mon</string>
+    <string name="day_tue">Tue</string>
+    <string name="day_wed">Wed</string>
+    <string name="day_thu">Thu</string>
+    <string name="day_fri">Fri</string>
+    <string name="day_sat">Sat</string>
+    <string name="custom_rule_default">Custom rule</string>
+    <string name="pick_from_contacts">📒 Contacts</string>
+    <string name="add_number_manual">+ Number</string>
+    <string name="none_added">None added yet</string>
+    <string name="phone_number_hint">Phone number</string>
+    <string name="add_zone_child">📍 Add at child\'s current location</string>
+    <string name="add_zone_new">Add a safe zone</string>
+    <string name="blocked_domains_title">Blocked websites</string>
+    <string name="add_blocked_domain">+ Block website</string>
+    <string name="preset_task_homework">Homework</string>
+    <string name="preset_task_room">Tidy room</string>
+    <string name="preset_task_reading">Reading</string>
+    <string name="child_name_label">Child\'s name</string>
+    <string name="child_name_hint">Name shown on dashboard (e.g. Omar)</string>
+    <string name="save_child_name">Save name</string>
+    <string name="parent_pin_hint">4+ digits (leave empty to disable)</string>
+    <string name="save_parent_pin">Save PIN</string>
+    <string name="pin_too_short">Enter at least 4 digits, or leave empty to disable</string>
 </resources>

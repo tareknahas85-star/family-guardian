@@ -22,12 +22,14 @@ import kotlin.math.absoluteValue
  */
 object RequestNotifier {
 
-    private fun notifId(requestId: String) = ("req:$requestId").hashCode().absoluteValue
+    private fun notifId(code: String, requestId: String) =
+        ("req:$code:$requestId").hashCode().absoluteValue
 
-    fun show(ctx: Context, r: ChildRequest) {
+    fun show(ctx: Context, code: String, r: ChildRequest, childLabel: String? = null) {
         if (!AlertNotifier.canPost(ctx)) return
-        val title = if (r.type == ChildRequest.TASK) L10n.s(R.string.req_task_title)
-                    else L10n.s(R.string.req_time_title)
+        val baseTitle = if (r.type == ChildRequest.TASK) L10n.s(R.string.req_task_title)
+                        else L10n.s(R.string.req_time_title)
+        val title = if (!childLabel.isNullOrBlank()) "$childLabel — $baseTitle" else baseTitle
         val body = if (r.type == ChildRequest.TASK) L10n.s(R.string.req_task_body, r.title, L10n.duration(r.minutes))
                    else L10n.s(R.string.req_time_body, L10n.duration(r.minutes))
 
@@ -43,24 +45,25 @@ object RequestNotifier {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(open)
-            .addAction(0, L10n.s(R.string.approve), action(ctx, r.id, true))
-            .addAction(0, L10n.s(R.string.deny), action(ctx, r.id, false))
+            .addAction(0, L10n.s(R.string.approve), action(ctx, code, r.id, true))
+            .addAction(0, L10n.s(R.string.deny), action(ctx, code, r.id, false))
             .build()
         try {
-            NotificationManagerCompat.from(ctx).notify(notifId(r.id), n)
+            NotificationManagerCompat.from(ctx).notify(notifId(code, r.id), n)
         } catch (_: SecurityException) {
         }
     }
 
-    fun cancel(ctx: Context, requestId: String) =
-        NotificationManagerCompat.from(ctx).cancel(notifId(requestId))
+    fun cancel(ctx: Context, code: String, requestId: String) =
+        NotificationManagerCompat.from(ctx).cancel(notifId(code, requestId))
 
-    private fun action(ctx: Context, id: String, approve: Boolean): PendingIntent {
+    private fun action(ctx: Context, code: String, id: String, approve: Boolean): PendingIntent {
         val i = Intent(ctx, RequestActionReceiver::class.java)
+            .putExtra(RequestActionReceiver.EXTRA_CODE, code)
             .putExtra(RequestActionReceiver.EXTRA_ID, id)
             .putExtra(RequestActionReceiver.EXTRA_APPROVE, approve)
         return PendingIntent.getBroadcast(
-            ctx, notifId(id) * 2 + if (approve) 1 else 0, i,
+            ctx, notifId(code, id) * 2 + if (approve) 1 else 0, i,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     }
@@ -71,12 +74,9 @@ class RequestActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(EXTRA_ID) ?: return
         val approve = intent.getBooleanExtra(EXTRA_APPROVE, false)
-        val code = Prefs.getPairCode(context) ?: return
-        RequestNotifier.cancel(context, id)
-        // Keep the process alive until the database confirms — but never past
-        // Android's broadcast deadline. If the phone is offline the answer goes
-        // through when it reconnects, as long as the alert service is running;
-        // the request also stays answerable from the dashboard.
+        val code = intent.getStringExtra(EXTRA_CODE)?.takeIf { it.isNotBlank() }
+            ?: Prefs.getPairCode(context) ?: return
+        RequestNotifier.cancel(context, code, id)
         val pending = goAsync()
         val done = java.util.concurrent.atomic.AtomicBoolean(false)
         val finish = { if (done.compareAndSet(false, true)) pending.finish() }
@@ -85,6 +85,7 @@ class RequestActionReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        const val EXTRA_CODE = "pair_code"
         const val EXTRA_ID = "request_id"
         const val EXTRA_APPROVE = "approve"
     }

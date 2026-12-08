@@ -42,23 +42,36 @@ It works, but it is a personal project. It is not on Google Play. You build the
 APK yourself, or download it from the
 [latest release](https://github.com/tareknahas85-star/family-guardian/releases/tag/latest).
 
-### What's new in 5.2
+### What's new in 6.0
+
+- **Cleaner 3-tab parent app.** Home (status, map, controls, screen time), Apps &
+  Logs (unified app usage + blocking + call log + live feed), and a 6-card
+  Settings hub with focused bottom-sheet editors.
+- **Embedded live map.** Built-in OpenStreetMap view shows your child's current
+  position, safe-zone circles, and today's movement route right inside the app.
+- **QR code pairing & multi-child families.** Pair new child devices or invite a
+  second parent by scanning a QR code, and switch between multiple children from
+  the top chip bar.
+- **Child daily mode behind Parent PIN.** Once set up, the child only sees their
+  remaining time, reward tasks, and SOS button; technical permissions stay tucked
+  behind an optional parent PIN.
+- **Call log viewer, Contact Picker & custom schedules.** View recent calls with
+  1-tap block/call actions, pick trusted numbers from Contacts, set custom
+  time/day rules with a time picker, and add safe zones at the child's location.
+- **Hardened Firebase rules.** Parent-only write access for `policy`, `commands`,
+  and pairing windows; child devices can only write reports, alerts, and pending
+  requests.
+
+### Earlier highlights (5.2–5.8)
 
 - **Full Arabic.** Every screen, notification and message in Levantine Arabic,
   right-to-left. Settings → Language switches the whole app.
-- **Ask for more time.** When time runs out the child taps once to ask; the parent
-  approves or denies straight from the notification. Approved minutes count for
-  that day only.
-- **Rewards.** The parent adds tasks (homework, tidy room…) worth minutes. The
-  child taps "I did it", the parent confirms, the time is added.
-- **Safe browsing.** One switch routes the child's DNS through the free
-  CleanBrowsing family filter: adult and gambling sites blocked, SafeSearch and
-  YouTube Restricted Mode forced.
-- **Tamper alerts.** The parent is told at once when device admin, the VPN or
-  app blocking is switched off on the child's phone.
-- **Two parents.** The second parent's phone joins the same family with the code.
-- **Today's places.** The day's movement as a list of stops with times, plus the
-  route on the map.
+- **Ask for more time & rewards.** One-tap requests and task rewards approved
+  straight from the notification.
+- **Safe browsing.** CleanBrowsing Family DNS filter + custom blocked domains,
+  plus support for an allowed external VPN without false tamper alerts.
+- **Calls while locked & tamper alerts.** Trusted calling on the lock screen and
+  instant alerts if device admin, VPN, or app blocking is turned off.
 
 ### How it works
 
@@ -195,20 +208,28 @@ GitHub Actions builds the APK on every push.
 شغّال، بس هو مشروع شخصي. مو عـ Google Play. إما بتبني ملف APK بإيدك، أو بتنزّلو من
 [صفحة آخر إصدار](https://github.com/tareknahas85-star/family-guardian/releases/tag/latest).
 
-### شو الجديد بـ 5.2
+### شو الجديد بـ 6.0
 
-- **عربي كامل.** كل شاشة وإشعار ورسالة بالشامي، ومن اليمين لليسار. من الإعدادات
-  ← اللغة بتقلب التطبيق كله.
-- **طلب وقت زيادة.** لما يخلص الوقت، الولد بيطلب بكبسة، والأهل بيوافقوا أو بيرفضوا
-  من الإشعار نفسه. الدقايق اللي بتنعطى بتنحسب لهداك اليوم بس.
-- **المكافآت.** الأهل بيضيفوا مهمات (الوظيفة، ترتيب الغرفة…) وكل وحدة إلها دقايق.
-  الولد بيكبس "خلّصتها"، الأهل بيأكدوا، والوقت بينضاف.
-- **التصفح الآمن.** زر واحد بيمرّق الـ DNS تبع الولد من فلتر العيلة المجاني من
-  CleanBrowsing: مواقع الكبار والقمار محجوبة، والبحث الآمن ووضع YouTube المقيّد مفروضين.
-- **تنبيهات التلاعب.** الأهل بيعرفوا فوراً إذا انطفى مسؤول الجهاز أو الـ VPN أو حجب
-  التطبيقات على موبايل الولد.
-- **أب وأم سوا.** موبايل الطرف التاني بينضم لنفس العيلة بالرمز.
-- **أماكن اليوم.** تحركات اليوم كقائمة أماكن مع الأوقات، والطريق عالخريطة.
+- **واجهة أهل أبسط بـ 3 تبويبات.** الرئيسية (الحالة والخريطة والتحكم ووقت الشاشة)،
+  التطبيقات والسجل (استخدام التطبيقات وحظرها وسجل المكالمات والسجل المباشر)،
+  وإعدادات مرتبة بـ 6 بطاقات تفتح نوافذ سفلية مريحة.
+- **خريطة مدمجة داخل التطبيق.** خريطة OpenStreetMap مجانية بتعرض موقع الولد
+  ودوائر الأماكن الآمنة ومسار تحركات اليوم مباشرة.
+- **ربط بمسح QR ودعم أكثر من ولد.** اربط جهاز الولد أو ادعُ الطرف التاني بمسح
+  رمز QR، وتنقّل بين عدة أولاد من الشريط العلوي.
+- **فصل شاشة الولد اليومية برمز PIN للأهل.** الولد بيشوف فقط وقته المتبقي
+  ومهمات المكافآت وزر الاستغاثة، بينما خطوات الصلاحيات التقنية محمية برمز PIN.
+- **عرض سجل المكالمات ومنتقي جهات الاتصال وجداول مخصصة.** شوف المكالمات مباشرة
+  مع زر حظر/اتصال سريع، اختار الأرقام من جهات الاتصال كبطاقات، واضبط جداول
+  بمنتقي الساعة وأيام الأسبوع.
+- **تشديد قواعد أمان Firebase.** كتابة السياسات والأوامر محصورة بحساب الأهل فقط.
+
+### ميزات أساسية سابقة (5.2–5.8)
+
+- **عربي كامل.** كل شاشة وإشعار ورسالة بالشامي ومن اليمين لليسار.
+- **طلب وقت زيادة ومكافآت.** الولد بيطلب بكبسة والأهل بيوافقوا من الإشعار نفسه.
+- **التصفح الآمن وتنبيهات التلاعب.** فلتر CleanBrowsing العائلي + حجب مواقع
+  مخصصة + دعم VPN خارجي مسموح + اتصال مخصّص وقت قفل الشاشة.
 
 ### كيف بيشتغل
 

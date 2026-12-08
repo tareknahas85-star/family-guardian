@@ -3,6 +3,7 @@ package com.tarek.guardian.monitor
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.BatteryManager
 
@@ -49,10 +50,22 @@ object DeviceInfo {
         try {
             val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             @Suppress("DEPRECATION")
-            val resolved = pm.queryIntentActivities(main, PackageManager.MATCH_ALL)
+            val flags = PackageManager.MATCH_ALL or PackageManager.MATCH_UNINSTALLED_PACKAGES
+            @Suppress("DEPRECATION")
+            val resolved = pm.queryIntentActivities(main, flags)
             for (ri in resolved) {
                 val pkg = ri.activityInfo?.packageName ?: continue
                 if (pkg == ctx.packageName) continue
+                // Keep Device-Owner-hidden apps in the list so the parent can unblock them,
+                // while excluding uninstalled system stubs (FLAG_INSTALLED == 0).
+                val installed = try {
+                    @Suppress("DEPRECATION")
+                    val ai = pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+                    (ai.flags and ApplicationInfo.FLAG_INSTALLED) != 0
+                } catch (_: Exception) {
+                    false
+                }
+                if (!installed) continue
                 val label = try {
                     ri.loadLabel(pm).toString()
                 } catch (_: Exception) {

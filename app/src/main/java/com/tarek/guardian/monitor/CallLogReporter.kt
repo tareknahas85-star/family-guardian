@@ -12,13 +12,22 @@ import com.tarek.guardian.data.FirebaseRepo
  * Audio recording of calls is not possible on modern Android.
  */
 object CallLogReporter {
-    private var lastTs = 0L
+    private const val PREFS = "call_log_prefs"
+    private const val KEY_LAST_TS = "last_ts"
 
     fun reportRecent(ctx: Context, code: String) {
         if (ContextCompat.checkSelfPermission(
                 ctx, android.Manifest.permission.READ_CALL_LOG
             ) != PackageManager.PERMISSION_GRANTED
         ) return
+
+        val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        var lastTs = sp.getLong(KEY_LAST_TS, 0L)
+        if (lastTs == 0L) {
+            // First run: only look back 24 hours instead of uploading years of history.
+            lastTs = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+            sp.edit().putLong(KEY_LAST_TS, lastTs).apply()
+        }
 
         val cols = arrayOf(
             CallLog.Calls.NUMBER,
@@ -34,6 +43,7 @@ object CallLogReporter {
             "${CallLog.Calls.DATE} ASC"
         ) ?: return
 
+        var newest = lastTs
         cursor.use { c ->
             val iNum = c.getColumnIndex(CallLog.Calls.NUMBER)
             val iType = c.getColumnIndex(CallLog.Calls.TYPE)
@@ -50,8 +60,11 @@ object CallLogReporter {
                         durationSec = c.getLong(iDur)
                     )
                 )
-                if (date > lastTs) lastTs = date
+                if (date > newest) newest = date
             }
+        }
+        if (newest > lastTs) {
+            sp.edit().putLong(KEY_LAST_TS, newest).apply()
         }
     }
 

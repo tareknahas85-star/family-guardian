@@ -91,6 +91,11 @@ class FilterVpnService : VpnService() {
                 .addDnsServer(FAKE_DNS)
             if (mode == MODE_BLOCK) {
                 builder.addRoute("0.0.0.0", 0)
+                // Also capture IPv6 traffic so mobile/Wi-Fi IPv6 cannot bypass an internet block.
+                try {
+                    builder.addAddress("fd00:111::2", 128).addRoute("::", 0)
+                } catch (_: Exception) {
+                }
             } else {
                 // Filter mode: only DNS is captured, everything else flows freely.
                 builder.addRoute(FAKE_DNS, 32)

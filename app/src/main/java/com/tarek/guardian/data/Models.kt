@@ -1,10 +1,12 @@
 package com.tarek.guardian.data
 
+import com.google.firebase.database.IgnoreExtraProperties
 import com.tarek.guardian.R
 import com.tarek.guardian.L10n
 import java.util.Calendar
 
 /** A one-shot instruction from parent to child device. */
+@IgnoreExtraProperties
 data class Command(
     var id: String = "",
     var type: String = "",     // LOCK_NOW, UNLOCK, BLOCK_INTERNET, ALLOW_INTERNET, BLOCK_APP, UNBLOCK_APP, LOCATE
@@ -20,6 +22,7 @@ data class Command(
  * constructor and only fills in keys that exist in the snapshot, so older
  * records missing the newer fields still load cleanly.
  */
+@IgnoreExtraProperties
 data class Policy(
     var internetBlocked: Boolean = false,
     var locked: Boolean = false,
@@ -130,10 +133,17 @@ data class Policy(
     var bonusDate: String = "",
     var bonusMinutes: Int = 0,
     /** Things the child can do to earn screen time. */
-    var tasks: List<RewardTask> = emptyList()
+    var tasks: List<RewardTask> = emptyList(),
+
+    // ---- Family display & child setup lock -----------------------------------
+    /** Friendly name for this child shown in parent switcher and child screen. */
+    var childName: String = "",
+    /** Optional 4+ digit PIN required to open technical setup on the child phone. */
+    var parentPin: String = ""
 )
 
 /** A job the child can mark as done to earn [minutes] of extra screen time. */
+@IgnoreExtraProperties
 data class RewardTask(
     var id: String = "",
     var title: String = "",
@@ -145,6 +155,7 @@ data class RewardTask(
  * Written by the child, decided by the parent. Approving adds [minutes] to
  * today's bonus.
  */
+@IgnoreExtraProperties
 data class ChildRequest(
     var id: String = "",
     var type: String = TIME,
@@ -165,6 +176,7 @@ data class ChildRequest(
 }
 
 /** One recorded position for the day's movement timeline. */
+@IgnoreExtraProperties
 data class LocPoint(
     var lat: Double = 0.0,
     var lng: Double = 0.0,
@@ -219,6 +231,7 @@ object CallMode {
  * A circular safe zone (home, school, ...).
  * The child reports an alert when it crosses the boundary.
  */
+@IgnoreExtraProperties
 data class GeoZone(
     var id: String = "",
     var name: String = "",
@@ -240,6 +253,7 @@ data class GeoZone(
  * less than or equal to [startMinute] is treated as crossing midnight
  * (e.g. 22:00 -> 07:00 for bedtime).
  */
+@IgnoreExtraProperties
 data class ScheduleRule(
     var id: String = "",
     var name: String = "",
@@ -279,6 +293,7 @@ data class ScheduleRule(
 }
 
 /** Call metadata only (number/time/duration). Audio recording is not possible. */
+@IgnoreExtraProperties
 data class CallRecord(
     var number: String = "",
     var type: String = "",     // incoming / outgoing / missed / rejected
@@ -294,6 +309,7 @@ data class CallRecord(
  * Something the parent should see right away: an unknown caller, a safe-zone
  * breach, an SOS press. Written by the child, read by the parent.
  */
+@IgnoreExtraProperties
 data class Alert(
     var id: String = "",
     var type: String = "",     // UNKNOWN_CALL, BLOCKED_CALL, ZONE_EXIT, ZONE_ENTER, SOS, WEEKLY_REPORT
@@ -330,6 +346,7 @@ data class Alert(
  * are the ordinary running commentary. Mixing them meant the important ones got
  * lost in the stream.
  */
+@IgnoreExtraProperties
 data class ActivityEvent(
     var id: String = "",
     var type: String = "",

@@ -1,6 +1,5 @@
 package com.tarek.guardian.alerts
 
-import com.tarek.guardian.L10n
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -10,7 +9,10 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.google.firebase.database.ChildEventListener
+import com.google.firebase.database.ValueEventListener
 import com.tarek.guardian.App
+import com.tarek.guardian.L10n
 import com.tarek.guardian.Prefs
 import com.tarek.guardian.R
 import com.tarek.guardian.data.ActivityEvent
@@ -21,26 +23,22 @@ import com.tarek.guardian.data.Policy
 import com.tarek.guardian.ui.RoleSelectActivity
 
 /**
- * Keeps a database listener alive on the **parent's** phone so alerts arrive when
+ * Keeps database listeners alive on the **parent's** phone across all paired
+ * children so alerts, live events, and extra-time requests arrive even when
  * the app is closed.
- *
- * ## Why a service and not push
- * Alerts used to be watched from inside `ParentActivity`. That listener died the
- * moment the parent left the screen, so an SOS or an unknown caller at 3am
- * reached nobody. The obvious fix is a push message from child to parent, but
- * sending one needs a server key — Firebase does not allow device-to-device push,
- * and Cloud Functions needs a paid plan. A foreground service holding a Realtime
- * Database listener does the same job on the free tier.
- *
- * The service shows a quiet, low-priority notification, which Android requires
- * for a foreground service and which also tells the parent that watching is on.
  */
 class ParentAlertService : Service() {
 
-    private var code: String = ""
-    private var attached = false
+    private class ChildWatcher(val code: String) {
+        var alertsL: ChildEventListener? = null
+        var policyL: ValueEventListener? = null
+        var eventsL: ChildEventListener? = null
+        var requestsL: ValueEventListener? = null
+        val shownRequests = HashSet<String>()
+        @Volatile var notifyTypes: Set<String> = emptySet()
+    }
 
-    /** Alerts older than this at startup are shown in-app but not popped up. */
+    private val watchers = HashMap<String, ChildWatcher>()
     private var startedAt = 0L
 
     override fun onCreate() {
@@ -50,63 +48,88 @@ class ParentAlertService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (code.isEmpty()) code = Prefs.getPairCode(this) ?: ""
-        if (code.isNotEmpty() && !attached) {
-            attached = true
-            FirebaseRepo.claimDevice(code) { ok ->
-                if (!ok) Log.w(TAG, "claimDevice failed — listening anyway")
-                FirebaseRepo.listenAlerts(code) { alert -> onAlert(alert) }
-
-                // Which event types buzz is the parent's choice, so keep the
-                // policy in view while listening to the feed.
-                FirebaseRepo.listenPolicy(code) { p ->
-                    notifyTypes = p.notifyOnEvents.toSet()
-                    migrateToNotifyAllOnce(p)
-                }
-                FirebaseRepo.listenEvents(code) { e -> onEvent(e) }
-                FirebaseRepo.listenRequests(code) { list -> onRequests(list) }
-            }
-        }
+        syncWatchers()
         return START_STICKY
     }
 
-    /** Request ids already shown, so a list refresh does not re-buzz. */
-    private val shownRequests = HashSet<String>()
-
-    private fun onRequests(list: List<ChildRequest>) {
-        for (r in list) {
-            if (r.status != ChildRequest.PENDING) {
-                // Answered somewhere else (the app, or the other parent): clear it.
-                if (shownRequests.remove(r.id)) RequestNotifier.cancel(this, r.id)
-                continue
+    private fun syncWatchers() {
+        val codes = Prefs.getPairCodes(this).toSet()
+        // Detach removed children.
+        val removed = watchers.keys.filter { it !in codes }
+        for (c in removed) {
+            watchers.remove(c)?.let { detach(it) }
+        }
+        // Attach newly added children.
+        for (c in codes) {
+            if (c !in watchers) {
+                val w = ChildWatcher(c)
+                watchers[c] = w
+                attach(w)
             }
-            if (r.id in shownRequests) continue
-            if (r.ts < startedAt - REQUEST_BACKLOG_MS) continue
-            shownRequests.add(r.id)
-            RequestNotifier.show(this, r)
         }
     }
 
-    /** Types the parent asked to be notified about. Everything is still logged. */
-    @Volatile private var notifyTypes: Set<String> = emptySet()
-
-    private fun onEvent(e: ActivityEvent) {
-        // Skip the backlog that predates this service starting.
-        if (e.ts < startedAt - GRACE_MS) return
-        if (e.type !in notifyTypes) return
-        AlertNotifier.showEvent(this, e)
+    private fun attach(w: ChildWatcher) {
+        FirebaseRepo.claimDevice(w.code) { ok ->
+            if (!ok) Log.w(TAG, "claimDevice failed for ${w.code} — listening anyway")
+            w.alertsL = FirebaseRepo.listenAlerts(w.code) { alert -> onAlert(w, alert) }
+            w.policyL = FirebaseRepo.listenPolicy(w.code) { p ->
+                w.notifyTypes = p.notifyOnEvents.toSet()
+                if (p.childName.isNotBlank()) Prefs.setChildLabel(this, w.code, p.childName)
+                migrateToNotifyAllOnce(w.code, p)
+            }
+            w.eventsL = FirebaseRepo.listenEvents(w.code) { e -> onEvent(w, e) }
+            w.requestsL = FirebaseRepo.listenRequests(w.code) { list -> onRequests(w, list) }
+        }
     }
 
-    /**
-     * The parent asked, more than once, for an instant notification on every
-     * single action — not just unlocks. That option already existed (the Live
-     * tab's "Notify me about" dialog has an "Everything" button), but it is
-     * opt-in and nothing ever prompted the parent to tap it, so this device's
-     * policy was still sitting on the old narrow default (installs, removals,
-     * blocked-app attempts, unlock only). Runs once per phone, so a deliberate
-     * narrower choice made afterwards is never overwritten.
-     */
-    private fun migrateToNotifyAllOnce(p: Policy) {
+    private fun detach(w: ChildWatcher) {
+        w.alertsL?.let { FirebaseRepo.detachAlerts(w.code, it) }
+        w.policyL?.let { FirebaseRepo.detachPolicy(w.code, it) }
+        w.eventsL?.let { FirebaseRepo.detachEvents(w.code, l = it) }
+        w.requestsL?.let { FirebaseRepo.detachRequests(w.code, it) }
+        w.alertsL = null
+        w.policyL = null
+        w.eventsL = null
+        w.requestsL = null
+    }
+
+    override fun onDestroy() {
+        watchers.values.forEach { detach(it) }
+        watchers.clear()
+        super.onDestroy()
+    }
+
+    private fun childPrefix(code: String): String? {
+        if (watchers.size <= 1) return null
+        return Prefs.getChildLabel(this, code)?.takeIf { it.isNotBlank() } ?: code
+    }
+
+    private fun onRequests(w: ChildWatcher, list: List<ChildRequest>) {
+        val label = childPrefix(w.code)
+        for (r in list) {
+            if (r.status != ChildRequest.PENDING) {
+                if (w.shownRequests.remove(r.id)) RequestNotifier.cancel(this, w.code, r.id)
+                continue
+            }
+            if (r.id in w.shownRequests) continue
+            if (r.ts < startedAt - REQUEST_BACKLOG_MS) continue
+            w.shownRequests.add(r.id)
+            RequestNotifier.show(this, w.code, r, label)
+        }
+    }
+
+    private fun onEvent(w: ChildWatcher, e: ActivityEvent) {
+        if (e.ts < startedAt - GRACE_MS) return
+        if (e.type !in w.notifyTypes) return
+        val label = childPrefix(w.code)
+        val shown = if (!label.isNullOrBlank()) {
+            e.copy(title = "$label — ${e.title.ifBlank { ActivityEvent.label(e.type) }}")
+        } else e
+        AlertNotifier.showEvent(this, shown)
+    }
+
+    private fun migrateToNotifyAllOnce(code: String, p: Policy) {
         if (Prefs.isNotifyAllMigrated(this)) return
         Prefs.setNotifyAllMigrated(this)
         if (p.notifyOnEvents.toSet() != ActivityEvent.ALL.toSet()) {
@@ -114,15 +137,16 @@ class ParentAlertService : Service() {
         }
     }
 
-    private fun onAlert(alert: Alert) {
-        // Skip the backlog that already existed when we attached, and anything
-        // the parent has already acknowledged, so opening the app does not
-        // replay a week of alerts.
+    private fun onAlert(w: ChildWatcher, alert: Alert) {
         if (alert.seen) return
         if (alert.ts < startedAt - GRACE_MS) return
-
-        AlertNotifier.show(this, alert)
-        FirebaseRepo.markAlertSeen(code, alert.id)
+        val label = childPrefix(w.code)
+        val shown = if (!label.isNullOrBlank()) {
+            alert.copy(title = "$label — ${alert.title.ifBlank { L10n.s(R.string.alert_generic) }}")
+        } else alert
+        if (AlertNotifier.show(this, shown)) {
+            FirebaseRepo.markAlertSeen(w.code, alert.id)
+        }
     }
 
     private fun statusNotification(): Notification {
@@ -145,15 +169,11 @@ class ParentAlertService : Service() {
     companion object {
         private const val TAG = "ParentAlertService"
         private const val NOTIF_ID = 3
-
-        /** Alerts from the last minute still pop up, to cover a restart. */
         private const val GRACE_MS = 60_000L
-        /** Pending requests younger than this still buzz when the service (re)starts. */
         private const val REQUEST_BACKLOG_MS = 6 * 60 * 60 * 1000L
 
         fun start(ctx: Context) {
-            val code = Prefs.getPairCode(ctx)
-            if (code.isNullOrBlank()) return
+            if (Prefs.getPairCodes(ctx).isEmpty()) return
             val i = Intent(ctx, ParentAlertService::class.java)
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(i)

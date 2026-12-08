@@ -3,6 +3,7 @@ package com.tarek.guardian.ui
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import com.tarek.guardian.LocaleManager
 import com.tarek.guardian.Prefs
 import com.tarek.guardian.databinding.ActivityRoleSelectBinding
 
@@ -11,7 +12,6 @@ class RoleSelectActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         // Role is chosen once. On the child device it can never be switched back.
-        // The parent lands on MainActivity, the tabbed shell.
         when (Prefs.getRole(this)) {
             Prefs.ROLE_PARENT -> { open(MainActivity::class.java); return }
             Prefs.ROLE_CHILD -> { open(ChildSetupActivity::class.java); return }
@@ -19,6 +19,9 @@ class RoleSelectActivity : AppCompatActivity() {
 
         val b = ActivityRoleSelectBinding.inflate(layoutInflater)
         setContentView(b.root)
+
+        b.chipLangAr.setOnClickListener { LocaleManager.apply(LocaleManager.AR) }
+        b.chipLangEn.setOnClickListener { LocaleManager.apply(LocaleManager.EN) }
 
         b.btnParent.setOnClickListener {
             Prefs.setRole(this, Prefs.ROLE_PARENT)

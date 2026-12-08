@@ -2,28 +2,80 @@
   "rules": {
     "devices": {
       "$code": {
-        ".read":  "auth != null && data.child('members').child(auth.uid).exists()",
-        ".write": "auth != null && data.child('members').child(auth.uid).exists()",
+        ".read": "auth != null && (data.child('owner').val() === auth.uid || data.child('parents').child(auth.uid).val() === true || data.child('members').child(auth.uid).exists())",
 
         "owner": {
-          ".write":    "auth != null && !data.parent().exists() && newData.val() === auth.uid && newData.parent().child('members').child(auth.uid).val() === true",
-          ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+          ".validate": "newData.isString()"
+        },
+
+        "parents": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && (newData.parent().parent().child('owner').val() === auth.uid || data.parent().parent().child('owner').val() === auth.uid || (data.parent().parent().child('parentPairingOpenUntil').isNumber() && data.parent().parent().child('parentPairingOpenUntil').val() > now))",
+            ".validate": "newData.isBoolean()"
+          }
         },
 
         "members": {
           "$uid": {
-            ".write":    "auth != null && $uid === auth.uid && ((!data.parent().parent().exists() && newData.parent().parent().child('owner').val() === auth.uid) || (data.parent().parent().child('pairingOpenUntil').isNumber() && data.parent().parent().child('pairingOpenUntil').val() > now))",
-            ".validate": "newData.isBoolean() && (data.exists() || $uid === auth.uid)"
+            ".write": "auth != null && $uid === auth.uid && (newData.parent().parent().child('owner').val() === auth.uid || data.parent().parent().child('owner').val() === auth.uid || (data.parent().parent().child('pairingOpenUntil').isNumber() && data.parent().parent().child('pairingOpenUntil').val() > now) || (data.parent().parent().child('parentPairingOpenUntil').isNumber() && data.parent().parent().child('parentPairingOpenUntil').val() > now))",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+
+        "pairingOpenUntil": {
+          ".write": "auth != null && (newData.parent().child('owner').val() === auth.uid || data.parent().child('owner').val() === auth.uid || data.parent().child('parents').child(auth.uid).val() === true)",
+          ".validate": "newData.isNumber() && newData.val() <= now + 3600000"
+        },
+
+        "parentPairingOpenUntil": {
+          ".write": "auth != null && (newData.parent().child('owner').val() === auth.uid || data.parent().child('owner').val() === auth.uid || data.parent().child('parents').child(auth.uid).val() === true)",
+          ".validate": "newData.isNumber() && newData.val() <= now + 3600000"
+        },
+
+        "policy": {
+          ".write": "auth != null && (data.parent().child('owner').val() === auth.uid || data.parent().child('parents').child(auth.uid).val() === true)"
+        },
+
+        "commands": {
+          "$cmdId": {
+            ".write": "auth != null && (data.parent().parent().child('owner').val() === auth.uid || data.parent().parent().child('parents').child(auth.uid).val() === true)",
+            "done": {
+              ".write": "auth != null && data.parent().parent().parent().child('members').child(auth.uid).exists()"
+            }
           }
         },
 
         "requests": {
-          ".indexOn": ["ts"]
+          ".indexOn": ["ts"],
+          "$reqId": {
+            ".write": "auth != null && ((data.parent().parent().child('owner').val() === auth.uid || data.parent().parent().child('parents').child(auth.uid).val() === true) || (!data.exists() && data.parent().parent().child('members').child(auth.uid).exists() && newData.child('status').val() === 'pending'))"
+          }
         },
 
-        "pairingOpenUntil": {
-          ".write":    "auth != null && !data.parent().exists() && newData.parent().child('owner').val() === auth.uid",
-          ".validate": "newData.isNumber() && newData.val() <= now + 3600000 && (!newData.parent().child('owner').exists() || newData.parent().child('owner').val() === auth.uid)"
+        "events": {
+          ".indexOn": ["ts"],
+          ".write": "auth != null && data.parent().child('members').child(auth.uid).exists()"
+        },
+
+        "info": {
+          ".write": "auth != null && data.parent().child('members').child(auth.uid).exists()"
+        },
+
+        "reports": {
+          ".write": "auth != null && data.parent().child('members').child(auth.uid).exists()"
+        },
+
+        "alerts": {
+          ".write": "auth != null && data.parent().child('members').child(auth.uid).exists()"
+        },
+
+        "state": {
+          ".write": "auth != null && data.parent().child('members').child(auth.uid).exists()"
+        },
+
+        "fcmToken": {
+          ".write": "auth != null && data.parent().child('members').child(auth.uid).exists()"
         }
       }
     }

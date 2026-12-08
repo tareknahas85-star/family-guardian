@@ -4,3 +4,7 @@
     <fields>;
 }
 -keepattributes Signature
+
+# Keep osmdroid classes
+-keep class org.osmdroid.** { *; }
+-dontwarn org.osmdroid.**

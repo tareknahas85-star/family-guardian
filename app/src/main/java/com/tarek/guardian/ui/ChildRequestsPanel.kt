@@ -47,7 +47,11 @@ class ChildRequestsPanel(
         if (c == code && policyL != null) { render(); return }
         stop()
         code = c
-        policyL = FirebaseRepo.listenPolicy(code) { p -> policy = p; act.runOnUiThread { render() } }
+        policyL = FirebaseRepo.listenPolicy(code) { p ->
+            policy = p
+            Prefs.setChildPin(act, p.parentPin)
+            act.runOnUiThread { render() }
+        }
         requestsL = FirebaseRepo.listenRequests(code) { r -> requests = r; act.runOnUiThread { render() } }
     }
 
@@ -89,20 +93,26 @@ class ChildRequestsPanel(
     }
 
     private fun render() {
-        // Time left today, from this phone's own usage counter.
+        b.tvChildHeaderTitle.text = policy.childName.ifBlank { act.getString(R.string.app_name) }
+        b.cardSos.visibility = if (policy.sosEnabled) View.VISIBLE else View.GONE
+
         val limit = policy.dailyLimitMinutes
         val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
         val bonus = if (policy.bonusDate == today) policy.bonusMinutes else 0
-        b.tvTimeLeft.text = if (limit <= 0) {
-            L10n.s(R.string.child_no_limit)
+        if (limit <= 0) {
+            b.childRingWrap.visibility = View.GONE
+            b.tvTimeLeft.text = L10n.s(R.string.child_no_limit)
         } else {
             val used = UsageTracker.todayUsageMinutes(act).filterKeys { it != act.packageName }.values.sum()
-            val left = (limit + bonus - used).coerceAtLeast(0)
-            L10n.s(R.string.child_time_left, L10n.duration(left)) +
+            val totalBudget = (limit + bonus).coerceAtLeast(1)
+            val left = (totalBudget - used).coerceAtLeast(0)
+            b.childRingWrap.visibility = View.VISIBLE
+            b.childRing.progress = used.toFloat() / totalBudget
+            b.tvChildRingCenter.text = L10n.duration(left)
+            b.tvTimeLeft.text = L10n.s(R.string.child_time_left, L10n.duration(left)) +
                 if (bonus > 0) "\n" + L10n.s(R.string.child_bonus_today, L10n.duration(bonus)) else ""
         }
 
-        // The newest request and what happened to it.
         val last = requests.maxByOrNull { it.ts }
         b.tvRequestStatus.text = when {
             last == null -> ""
@@ -111,7 +121,6 @@ class ChildRequestsPanel(
             else -> L10n.s(R.string.request_denied, requestLabel(last))
         }
 
-        // Tasks.
         val host = b.tasksHost
         host.removeAllViews()
         b.tvNoTasks.visibility = if (policy.tasks.isEmpty()) View.VISIBLE else View.GONE

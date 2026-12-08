@@ -28,6 +28,11 @@ object LocaleManager {
 
     /** Applies a language and remembers it. Pass [SYSTEM] to follow the device. */
     fun apply(tag: String) {
+        runCatching {
+            L10n.ctx().applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putString(KEY, tag).apply()
+        }
         val locales = if (tag.isBlank()) {
             LocaleListCompat.getEmptyLocaleList()
         } else {

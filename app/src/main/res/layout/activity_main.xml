@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  The navigation shell. Everything the parent does now lives in one of four tabs,
-  instead of the single long scroll the app used to be.
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -17,9 +13,9 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="20dp"
-        android:paddingEnd="20dp"
+        android:paddingEnd="16dp"
         android:paddingTop="14dp"
-        android:paddingBottom="12dp">
+        android:paddingBottom="6dp">
 
         <ImageView
             android:layout_width="34dp"
@@ -51,14 +47,45 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvQr"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⊞"
+            android:textSize="21sp"
+            android:textColor="@color/primary"
+            android:padding="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/show_qr_code" />
+
+        <TextView
             android:id="@+id/tvBell"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="🔔"
             android:textSize="19sp"
-            android:padding="6dp"
+            android:padding="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/cd_notifications" />
     </LinearLayout>
+
+    <!-- ══ Multi-child switcher ══ -->
+    <HorizontalScrollView
+        android:id="@+id/scrollChildren"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:clipToPadding="false"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="6dp">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cgChildren"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:singleLine="true"
+            app:selectionRequired="false" />
+    </HorizontalScrollView>
 
     <!-- ══ Tab content ══ -->
     <FrameLayout
@@ -67,7 +94,7 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- ══ Bottom navigation ══ -->
+    <!-- ══ Bottom navigation (3 clean tabs) ══ -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"

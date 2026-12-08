@@ -13,7 +13,7 @@ import com.tarek.guardian.App
 import com.tarek.guardian.Prefs
 import com.tarek.guardian.R
 import com.tarek.guardian.monitor.MonitorService
-import com.tarek.guardian.ui.MainActivity
+import com.tarek.guardian.ui.RoleSelectActivity
 
 /**
  * FCM command channel.
@@ -55,14 +55,6 @@ class CommandMessagingService : FirebaseMessagingService() {
             MonitorService.start(this)
         }
 
-        // Screenshot command (parent requests capture from child's screen)
-        if (message.data["type"] == "screenshot") {
-            val intent = Intent(this, com.tarek.guardian.screenshot.ScreenshotCaptureService::class.java).apply {
-                action = com.tarek.guardian.screenshot.ScreenshotCaptureService.ACTION_REQUEST_SCREENSHOT
-            }
-            startService(intent)
-        }
-
         // Show a visible heads-up notification on any device (parent or child).
         // For the parent this is the main alert; for the child it acknowledges
         // that a command was received.
@@ -83,11 +75,11 @@ class CommandMessagingService : FirebaseMessagingService() {
     private fun showAlertNotification(title: String, body: String) {
         val nm = getSystemService(NotificationManager::class.java) ?: return
 
-        // Tap notification → open the parent shell (no-op if it is already open)
+        // Tap notification → open RoleSelectActivity, which routes to Parent or Child mode.
         val tapIntent = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java).apply {
+            Intent(this, RoleSelectActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

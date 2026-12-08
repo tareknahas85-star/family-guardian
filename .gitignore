@@ -2,6 +2,7 @@
 *.apk
 *.zip
 *.aab
+*.log
 
 # ── Android / Gradle ──
 .gradle/

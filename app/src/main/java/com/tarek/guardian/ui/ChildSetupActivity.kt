@@ -1,5 +1,6 @@
 package com.tarek.guardian.ui
 
+import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
@@ -8,7 +9,11 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.provider.Settings
+import android.text.InputType
+import android.view.View
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -32,10 +37,13 @@ class ChildSetupActivity : AppCompatActivity() {
     private lateinit var policyMgr: PolicyManager
     private lateinit var requestsPanel: ChildRequestsPanel
 
+    private var setupUnlocked = false
+
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        startService(Intent(this, FilterVpnService::class.java))
+        if (!Prefs.getPairCode(this).isNullOrBlank()) MonitorService.start(this)
+        renderGrantStatus()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,12 +54,24 @@ class ChildSetupActivity : AppCompatActivity() {
 
         b.tvVersion.text = getString(R.string.child_version, BuildConfig.VERSION_NAME)
 
-        Prefs.getPairCode(this)?.let { b.etPairCode.setText(it) }
+        val existingCode = Prefs.getPairCode(this)
+        existingCode?.let { b.etPairCode.setText(it) }
+        setupUnlocked = existingCode.isNullOrBlank() || !allCoreGranted()
 
         requestsPanel = ChildRequestsPanel(this, b)
         requestsPanel.start()
         if (intent?.getBooleanExtra(ChildRequestsPanel.EXTRA_ASK_TIME, false) == true) {
             requestsPanel.askForTime()
+        }
+
+        b.btnToggleSetup.setOnClickListener { toggleSetup() }
+        b.btnOpenMissingSetup.setOnClickListener { unlockSetupWithPin() }
+
+        b.btnScanQr.setOnClickListener {
+            QrPairing.scanQr(this) { scanned ->
+                b.etPairCode.setText(scanned)
+                b.btnPair.performClick()
+            }
         }
 
         b.btnPair.setOnClickListener {
@@ -62,8 +82,6 @@ class ChildSetupActivity : AppCompatActivity() {
             }
             b.tvStatus.text = getString(R.string.pair_in_progress)
             b.btnPair.isEnabled = false
-            // Join the code first; without membership every later write is rejected
-            // by the database rules. The parent must have opened a pairing window.
             FirebaseRepo.claimDeviceDetailed(code) { ok, err ->
                 runOnUiThread {
                     b.btnPair.isEnabled = true
@@ -78,6 +96,7 @@ class ChildSetupActivity : AppCompatActivity() {
                     MonitorService.start(this)
                     b.tvStatus.text = getString(R.string.pair_done, code)
                     requestsPanel.attach()
+                    renderGrantStatus()
                 }
             }
         }
@@ -127,55 +146,130 @@ class ChildSetupActivity : AppCompatActivity() {
         b.tvCallScreeningStatus.text = getString(R.string.call_filtering_status, CallScreeningRole.statusText(this))
         b.tvProtectionStatus.text = protectionSummary()
         renderGrantStatus()
-        // Re-assert the owner policies whenever this screen is opened; an OTA or a
-        // policy reset can silently clear them.
         policyMgr.applyBaselineOwnerPolicies()
 
-        // So the current pairing code can be compared, character for character,
-        // against what the parent's app shows — the fastest way to catch a
-        // mismatch between the two devices.
         val code = Prefs.getPairCode(this)
         if (!code.isNullOrBlank()) b.tvStatus.text = getString(R.string.pair_current, code)
     }
 
-    /**
-     * Colour-coded, always-visible status for the two one-time grants that
-     * LOCK_NOW and BLOCK_INTERNET silently depend on (see
-     * MonitorService.handleCommand). Checked fresh every time this screen is
-     * shown, since either can be revoked outside the app (a device-admin
-     * policy reset, the user turning the VPN off from Android Settings).
-     */
+    private fun toggleSetup() {
+        if (setupUnlocked) {
+            setupUnlocked = false
+            applySetupVisibility()
+        } else {
+            unlockSetupWithPin()
+        }
+    }
+
+    private fun unlockSetupWithPin() {
+        val pin = Prefs.getChildPin(this)
+        if (pin.length < 4) {
+            setupUnlocked = true
+            applySetupVisibility()
+            return
+        }
+        val input = EditText(this).apply {
+            hint = getString(R.string.enter_parent_pin)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setPadding(48, 32, 48, 32)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.parent_pin_title)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                if (input.text.toString().trim() == pin) {
+                    setupUnlocked = true
+                    applySetupVisibility()
+                } else {
+                    Toast.makeText(this, getString(R.string.wrong_pin), Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun applySetupVisibility() {
+        val paired = !Prefs.getPairCode(this).isNullOrBlank()
+        val showSetup = !paired || setupUnlocked
+        b.groupChildSetup.visibility = if (showSetup) View.VISIBLE else View.GONE
+        b.btnToggleSetup.visibility = if (paired) View.VISIBLE else View.GONE
+        b.btnToggleSetup.text = getString(
+            if (showSetup) R.string.child_done_setup else R.string.child_parent_setup
+        )
+    }
+
+    private fun hasUsageAccess(): Boolean = try {
+        val appOps = getSystemService(AppOpsManager::class.java)
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps?.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            appOps?.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
+        }
+        mode == AppOpsManager.MODE_ALLOWED
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun vpnGranted(): Boolean {
+        val extVpn = FilterVpnService.allowExternalVpn && com.tarek.guardian.vpn.VpnState.otherVpnActive(this)
+        return extVpn || VpnService.prepare(this) == null
+    }
+
+    private fun allCoreGranted(): Boolean =
+        hasUsageAccess() && AppBlockService.isEnabled(this) && policyMgr.isAdminActive && vpnGranted()
+
     private fun renderGrantStatus() {
         val adminOk = policyMgr.isAdminActive
         b.tvAdminStatus.text = getString(if (adminOk) R.string.child_admin_ok else R.string.child_admin_bad)
         b.tvAdminStatus.setTextColor(getColor(if (adminOk) R.color.secondary_dark else R.color.error))
 
-        // prepare() would disconnect an allowed external VPN (e.g. Proton) just
-        // by opening this screen, so skip the check while one is running.
         val extVpn = FilterVpnService.allowExternalVpn && com.tarek.guardian.vpn.VpnState.otherVpnActive(this)
         val vpnOk = extVpn || VpnService.prepare(this) == null
         b.tvVpnStatus.text = getString(if (extVpn) R.string.dash_vpn_external else if (vpnOk) R.string.child_vpn_ok else R.string.child_vpn_bad)
         b.tvVpnStatus.setTextColor(getColor(if (vpnOk) R.color.secondary_dark else R.color.error))
 
-        // Checked directly against Settings.Secure (see AppBlockService.isEnabled),
-        // not an in-memory flag — the only reliable way to know app blocking,
-        // whole-device lock, time limits and schedules can actually run.
         val accOk = AppBlockService.isEnabled(this)
         b.tvAccessibilityStatus.text = getString(if (accOk) R.string.child_acc_ok else R.string.child_acc_bad)
         b.tvAccessibilityStatus.setTextColor(getColor(if (accOk) R.color.secondary_dark else R.color.error))
+
+        val usageOk = hasUsageAccess()
+        val overlayOk = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
+        val runtimeOk = ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val callsOk = CallScreeningRole.isHeld(this)
+
+        b.btnPermUsage.text = mark(usageOk, getString(R.string.step_usage))
+        b.btnPermAccessibility.text = mark(accOk, getString(R.string.step_accessibility))
+        b.btnPermOverlay.text = mark(overlayOk, getString(R.string.step_overlay))
+        b.btnPermLocation.text = mark(runtimeOk, getString(R.string.step_runtime))
+        b.btnPermAdmin.text = mark(adminOk, getString(R.string.step_admin))
+        b.btnStartVpn.text = mark(vpnOk, getString(R.string.step_vpn))
+        b.btnPermCallScreening.text = mark(callsOk, getString(R.string.step_calls))
+
+        applySetupVisibility()
+
+        val paired = !Prefs.getPairCode(this).isNullOrBlank()
+        val missing = buildList {
+            if (!usageOk) add(getString(R.string.perm_short_usage))
+            if (!accOk) add(getString(R.string.perm_short_acc))
+            if (!adminOk) add(getString(R.string.perm_short_admin))
+            if (!vpnOk) add(getString(R.string.perm_short_vpn))
+        }
+        if (paired && !setupUnlocked && missing.isNotEmpty()) {
+            b.cardChildMissingPerm.visibility = View.VISIBLE
+            b.tvMissingPermText.text = missing.joinToString(" · ")
+        } else {
+            b.cardChildMissingPerm.visibility = View.GONE
+        }
     }
 
-    /**
-     * A short, honest summary of how hard the app is to remove — a parent should
-     * not be left believing the child cannot uninstall it when they can.
-     */
+    private fun mark(ok: Boolean, label: String): String =
+        if (ok) "✓ $label" else "○ $label"
+
     private fun protectionSummary(): String = when {
-        policyMgr.isDeviceOwner ->
-            getString(R.string.protect_owner)
-        policyMgr.isAdminActive ->
-            getString(R.string.protect_admin)
-        else ->
-            getString(R.string.protect_none)
+        policyMgr.isDeviceOwner -> getString(R.string.protect_owner)
+        policyMgr.isAdminActive -> getString(R.string.protect_admin)
+        else -> getString(R.string.protect_none)
     }
 
     private fun confirmSos() {
@@ -215,7 +309,6 @@ class ChildSetupActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        // Background location has to be asked for separately on Android 10+.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             ContextCompat.checkSelfPermission(
                 this, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
@@ -243,45 +336,22 @@ class ChildSetupActivity : AppCompatActivity() {
     private fun prepareVpn() {
         val prep = VpnService.prepare(this)
         if (prep != null) vpnLauncher.launch(prep)
-        else startService(Intent(this, FilterVpnService::class.java))
+        else {
+            if (!Prefs.getPairCode(this).isNullOrBlank()) MonitorService.start(this)
+            renderGrantStatus()
+        }
     }
 
-    /**
-     * The one Android permission dialog does NOT cover.
-     *
-     * `requestNoDoze()`-style battery exemption (standard AOSP Doze) only
-     * protects against stock Android. Huawei, Xiaomi, Oppo, Vivo and a few
-     * others ship a second, manufacturer-specific process killer on top of
-     * stock Android that a normal battery-optimisation exemption does not
-     * touch. It silently freezes background network connections — including
-     * the always-open Firebase listener LOCK_NOW/BLOCK_INTERNET/camera-disable
-     * depend on — even while this app's foreground notification stays visible
-     * and its own periodic writes (location, usage, "last seen") keep
-     * succeeding, because those are short bursts the OS lets through. That
-     * combination — outbound reports keep working, nothing sent in ever
-     * arrives — is the exact symptom this button exists to fix.
-     *
-     * There is no public API for any of this, so every manufacturer's screen
-     * is reached the same unreliable way everyone else does it: try each
-     * known component in turn, first match wins, fall back to the app's own
-     * battery-optimisation dialog if none of them resolve on this device.
-     */
     private fun openAutostartSettings() {
         val candidates = listOf(
-            // Huawei / Honor — "Protected apps" and "App launch"
             ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
             ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity"),
             ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
-            // Xiaomi (MIUI) — autostart manager
             ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
-            // Oppo / Realme (ColorOS)
             ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
             ComponentName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
-            // Vivo (FuntouchOS)
             ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
-            // Samsung — sleeping/deep-sleeping apps list
             ComponentName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
-            // Asus
             ComponentName("com.asus.mobilemanager", "com.asus.mobilemanager.autostart.AutoStartActivity")
         )
 
@@ -293,13 +363,9 @@ class ChildSetupActivity : AppCompatActivity() {
                 })
                 return
             } catch (_: Exception) {
-                // Not this manufacturer, or this EMUI/MIUI/ColorOS version moved the
-                // screen — try the next one.
             }
         }
 
-        // Nothing manufacturer-specific resolved: fall back to the one exemption
-        // Android itself guarantees a path to.
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 startActivity(

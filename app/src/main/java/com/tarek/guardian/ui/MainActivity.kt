@@ -3,38 +3,39 @@ package com.tarek.guardian.ui
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.firebase.database.ChildEventListener
+import com.google.firebase.database.ValueEventListener
 import com.tarek.guardian.BuildConfig
 import com.tarek.guardian.Prefs
 import com.tarek.guardian.R
 import com.tarek.guardian.alerts.AlertNotifier
 import com.tarek.guardian.alerts.ParentAlertService
+import com.tarek.guardian.alerts.RequestNotifier
+import com.tarek.guardian.data.ActivityEvent
+import com.tarek.guardian.data.Alert
 import com.tarek.guardian.data.Command
 import com.tarek.guardian.data.FirebaseRepo
+import com.tarek.guardian.data.Policy
 import com.tarek.guardian.databinding.ActivityMainBinding
 import com.tarek.guardian.ui.tabs.ActivityTabFragment
 import com.tarek.guardian.ui.tabs.DashboardFragment
-import com.tarek.guardian.ui.tabs.LiveFragment
 import com.tarek.guardian.ui.tabs.SettingsTabFragment
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * The parent app's single host activity.
- *
- * The app used to be one long scrolling screen, which is why it "only showed one
- * page". Everything now lives in four tabs, following the Family Guardian navigation
- * spec: Dashboard, Activity, Live, Settings. The Kids tab was folded into the
- * dashboard — it duplicated what was already there.
- *
- * This activity owns all the Firebase listeners and publishes into
- * [GuardianState]; the tabs are pure renderers. Attaching listeners per tab meant
- * a reload on every tab switch.
+ * The parent app's single host activity, managing a 3-tab navigation shell
+ * (Dashboard, Apps & Logs, Rules & Settings) and supporting multiple paired
+ * children via a top chip switcher.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -42,8 +43,21 @@ class MainActivity : AppCompatActivity() {
     private lateinit var code: String
 
     private var attachedAt = 0L
-    private val alerts = ArrayList<com.tarek.guardian.data.Alert>()
-    private val events = ArrayList<com.tarek.guardian.data.ActivityEvent>()
+    private var listeningDate = ""
+    private var policyLoaded = false
+    private val alerts = ArrayList<Alert>()
+    private val events = ArrayList<ActivityEvent>()
+
+    private var childInfoL: ValueEventListener? = null
+    private var appsL: ValueEventListener? = null
+    private var policyL: ValueEventListener? = null
+    private var usageL: ValueEventListener? = null
+    private var locL: ValueEventListener? = null
+    private var reqL: ValueEventListener? = null
+    private var trackL: ValueEventListener? = null
+    private var callsL: ValueEventListener? = null
+    private var eventsL: ChildEventListener? = null
+    private var alertsL: ChildEventListener? = null
 
     private val notifPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -61,79 +75,128 @@ class MainActivity : AppCompatActivity() {
         b.bottomNav.setOnItemSelectedListener { item ->
             show(
                 when (item.itemId) {
-                    com.tarek.guardian.R.id.tab_activity -> ActivityTabFragment()
-                    com.tarek.guardian.R.id.tab_live     -> LiveFragment()
-                    com.tarek.guardian.R.id.tab_settings -> SettingsTabFragment()
+                    R.id.tab_activity -> ActivityTabFragment()
+                    R.id.tab_settings -> SettingsTabFragment()
                     else -> DashboardFragment()
                 }
             )
             true
         }
         if (savedInstanceState == null) {
-            b.bottomNav.selectedItemId = com.tarek.guardian.R.id.tab_dashboard
+            b.bottomNav.selectedItemId = R.id.tab_dashboard
         }
 
         b.tvBell.setOnClickListener { openNotificationSettings() }
+        b.tvQr.setOnClickListener { openPairingWindow() }
 
         val saved = Prefs.getPairCode(this)
         if (saved != null) startWithCode(saved) else chooseFamilySetup()
     }
 
-    /**
-     * First run on a parent phone: start a new family (this phone creates and
-     * owns the code), or join the family the other parent already set up.
-     */
+    // ── Family / Multi-child setup ───────────────────────────────────────────
+
     private fun chooseFamilySetup() {
         b.tvHeaderSub.text = getString(R.string.code_creating)
         AlertDialog.Builder(this)
             .setTitle(R.string.family_setup_title)
             .setItems(arrayOf(getString(R.string.family_new), getString(R.string.family_join))) { _, which ->
-                if (which == 0) createOwnedCode() else joinExistingFamily()
+                if (which == 0) createOwnedCode(initialSetup = true) else joinExistingFamily()
             }
             .setCancelable(false)
             .show()
     }
 
-    /** Second parent: joins with the code shown on the first parent's phone. */
-    private fun joinExistingFamily() {
+    /** Adds another child under this parent phone (new code or join another). */
+    fun addChildFlow() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.add_child_title)
+            .setItems(arrayOf(getString(R.string.add_child_new), getString(R.string.family_join))) { _, which ->
+                if (which == 0) createOwnedCode(initialSetup = false) else joinExistingFamily(cancellable = true)
+            }
+            .show()
+    }
+
+    fun removeCurrentChild() {
+        if (!::code.isInitialized) return
+        val codes = Prefs.getPairCodes(this)
+        if (codes.size <= 1) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.remove_child_title)
+            .setMessage(getString(R.string.remove_child_confirm, Prefs.getChildLabel(this, code) ?: code))
+            .setPositiveButton(R.string.delete) { _, _ ->
+                val next = Prefs.removePairCode(this, code)
+                if (next != null) switchToChild(next)
+                ParentAlertService.start(this)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun joinExistingFamily(cancellable: Boolean = false) {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
         val input = android.widget.EditText(this).apply {
             hint = getString(R.string.pair_code)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-            setPadding(48, 32, 48, 32)
         }
-        AlertDialog.Builder(this)
+        val btnScan = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = getString(R.string.scan_qr_code)
+        }
+        box.addView(btnScan)
+        box.addView(input)
+
+        val dlg = AlertDialog.Builder(this)
             .setTitle(R.string.family_join)
             .setMessage(R.string.family_join_hint)
-            .setView(input)
-            .setCancelable(false)
+            .setView(box)
+            .setCancelable(cancellable)
             .setPositiveButton(R.string.pair_device) { _, _ ->
-                val c = input.text.toString().trim().uppercase()
-                if (c.length < 4) { chooseFamilySetup(); return@setPositiveButton }
-                FirebaseRepo.claimDeviceDetailed(c) { ok, err ->
-                    if (isFinishing) return@claimDeviceDetailed
-                    if (!ok) {
-                        AlertDialog.Builder(this)
-                            .setTitle("✗")
-                            .setMessage(getString(R.string.pair_failed_child, pairingErrorText(this, err)))
-                            .setCancelable(false)
-                            .setPositiveButton(R.string.retry) { _, _ -> chooseFamilySetup() }
-                            .show()
-                        return@claimDeviceDetailed
-                    }
-                    Prefs.setPairCode(this, c)
-                    startWithCode(c)
-                    Toast.makeText(this, getString(R.string.family_joined), Toast.LENGTH_LONG).show()
+                val c = QrPairing.parsePairCode(input.text.toString())
+                if (c == null) {
+                    if (!cancellable) chooseFamilySetup()
+                    else Toast.makeText(this, getString(R.string.pair_invalid_code), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
                 }
+                performJoin(c, cancellable)
             }
-            .setNegativeButton(R.string.cancel) { _, _ -> chooseFamilySetup() }
-            .show()
+            .setNegativeButton(R.string.cancel) { _, _ ->
+                if (!cancellable) chooseFamilySetup()
+            }
+            .create()
+
+        btnScan.setOnClickListener {
+            QrPairing.scanQr(this) { scanned ->
+                dlg.dismiss()
+                performJoin(scanned, cancellable)
+            }
+        }
+        dlg.show()
     }
 
-    /**
-     * First run: the code is made on the server (owned by this phone) BEFORE it
-     * is shown, so the child can never claim it first and lock the parent out.
-     */
-    private fun createOwnedCode() {
+    private fun performJoin(c: String, cancellable: Boolean) {
+        FirebaseRepo.claimParentDetailed(c) { ok, err ->
+            if (isFinishing) return@claimParentDetailed
+            if (!ok) {
+                AlertDialog.Builder(this)
+                    .setTitle("✗")
+                    .setMessage(getString(R.string.pair_failed_child, pairingErrorText(this, err)))
+                    .setCancelable(cancellable)
+                    .setPositiveButton(R.string.retry) { _, _ ->
+                        if (!cancellable) chooseFamilySetup()
+                    }
+                    .show()
+                return@claimParentDetailed
+            }
+            Prefs.addPairCode(this, c)
+            switchToChild(c)
+            Toast.makeText(this, getString(R.string.family_joined), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun createOwnedCode(initialSetup: Boolean) {
         b.tvHeaderSub.text = getString(R.string.code_creating)
         FirebaseRepo.createCode { newCode, err ->
             if (isFinishing) return@createCode
@@ -141,45 +204,107 @@ class MainActivity : AppCompatActivity() {
                 AlertDialog.Builder(this)
                     .setTitle("✗")
                     .setMessage(getString(R.string.code_create_failed, pairingErrorText(this, err)))
-                    .setCancelable(false)
-                    .setPositiveButton(R.string.retry) { _, _ -> createOwnedCode() }
+                    .setCancelable(!initialSetup)
+                    .setPositiveButton(R.string.retry) { _, _ -> createOwnedCode(initialSetup) }
                     .show()
                 return@createCode
             }
-            Prefs.setPairCode(this, newCode)
-            startWithCode(newCode)
-            AlertDialog.Builder(this)
-                .setTitle("✓")
-                .setMessage(getString(R.string.pair_window_open, newCode))
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            Prefs.addPairCode(this, newCode)
+            if (::code.isInitialized) switchToChild(newCode) else startWithCode(newCode)
+            QrPairing.showQrDialog(
+                this,
+                newCode,
+                getString(R.string.qr_pair_title),
+                getString(R.string.pair_window_open, newCode),
+                prefix = "FG"
+            )
         }
     }
 
     private fun startWithCode(c: String) {
         code = c
-        GuardianState.update { it.copy(code = c) }
+        Prefs.addPairCode(this, c)
+        GuardianState.update { GuardianState.Snapshot(code = c) }
         refreshHeader()
+        renderChildChips()
         ParentAlertService.start(this)
         attachListeners()
     }
 
+    fun switchToChild(newCode: String) {
+        val norm = newCode.trim().uppercase()
+        if (norm.isBlank() || (::code.isInitialized && norm == code)) return
+        detachListeners()
+        alerts.clear()
+        events.clear()
+        policyLoaded = false
+        listeningDate = ""
+        code = norm
+        Prefs.setPairCode(this, norm)
+        GuardianState.update { GuardianState.Snapshot(code = norm) }
+        refreshHeader()
+        renderChildChips()
+        ParentAlertService.start(this)
+        attachListeners()
+    }
+
+    private fun renderChildChips() {
+        val codes = Prefs.getPairCodes(this)
+        val group = b.cgChildren
+        group.removeAllViews()
+        for (c in codes) {
+            val chip = Chip(this).apply {
+                text = Prefs.getChildLabel(this@MainActivity, c)?.takeIf { it.isNotBlank() } ?: c
+                isCheckable = true
+                isChecked = ::code.isInitialized && c == code
+                setOnClickListener { switchToChild(c) }
+            }
+            group.addView(chip)
+        }
+        val addChip = Chip(this).apply {
+            text = getString(R.string.chip_add_child)
+            isCheckable = false
+            setOnClickListener { addChildFlow() }
+        }
+        group.addView(addChip)
+    }
+
     override fun onResume() {
         super.onResume()
-        if (::code.isInitialized) refreshHeader()
+        if (::code.isInitialized) {
+            refreshHeader()
+            renderChildChips()
+            rollDayIfNeeded()
+        }
+    }
+
+    override fun onDestroy() {
+        detachListeners()
+        super.onDestroy()
+    }
+
+    private fun rollDayIfNeeded() {
+        if (listeningDate.isEmpty()) return
+        val nowDay = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        if (nowDay == listeningDate) return
+        usageL?.let { FirebaseRepo.detachUsageToday(code, listeningDate, it) }
+        trackL?.let { FirebaseRepo.detachTrack(code, listeningDate, it) }
+        listeningDate = nowDay
+        GuardianState.update { it.copy(usage = emptyMap(), track = emptyList()) }
+        usageL = FirebaseRepo.listenUsageToday(code, nowDay) { usage ->
+            GuardianState.update { it.copy(usage = usage.filterKeys { k -> k != packageName }) }
+        }
+        trackL = FirebaseRepo.listenTrack(code, nowDay) { points ->
+            GuardianState.update { it.copy(track = points) }
+        }
     }
 
     private fun show(f: Fragment) {
         supportFragmentManager.beginTransaction()
-            .replace(com.tarek.guardian.R.id.tabContent, f)
+            .replace(R.id.tabContent, f)
             .commit()
     }
 
-    /**
-     * Safe to call at any time. The notification-permission prompt answers
-     * while the first-run family dialog is still open, before a code exists —
-     * reading `code` then crashed the parent app on every fresh install.
-     */
     private fun refreshHeader() {
         if (!::code.isInitialized) return
         val notifOk = AlertNotifier.canPost(this)
@@ -191,22 +316,45 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ── Data ──────────────────────────────────────────────────────────────────
+    // ── Data listeners ───────────────────────────────────────────────────────
+
+    private fun detachListeners() {
+        if (!::code.isInitialized || code.isBlank()) return
+        childInfoL?.let { FirebaseRepo.detachChildInfo(code, it) }
+        appsL?.let { FirebaseRepo.detachInstalledApps(code, it) }
+        policyL?.let { FirebaseRepo.detachPolicy(code, it) }
+        if (listeningDate.isNotEmpty()) {
+            usageL?.let { FirebaseRepo.detachUsageToday(code, listeningDate, it) }
+            trackL?.let { FirebaseRepo.detachTrack(code, listeningDate, it) }
+        }
+        locL?.let { FirebaseRepo.detachLocation(code, it) }
+        reqL?.let { FirebaseRepo.detachRequests(code, it) }
+        callsL?.let { FirebaseRepo.detachCalls(code, l = it) }
+        eventsL?.let { FirebaseRepo.detachEvents(code, l = it) }
+        alertsL?.let { FirebaseRepo.detachAlerts(code, it) }
+        childInfoL = null; appsL = null; policyL = null; usageL = null
+        locL = null; reqL = null; trackL = null; callsL = null
+        eventsL = null; alertsL = null
+    }
 
     private fun attachListeners() {
+        detachListeners()
         attachedAt = System.currentTimeMillis()
+        alerts.clear()
+        events.clear()
 
         FirebaseRepo.claimDevice(code) { ok ->
+            if (isDestroyed || isFinishing) return@claimDevice
             if (ok) FirebaseRepo.ensureOwner(code)
             if (!ok) {
-                GuardianState.update {
-                    it.copy(
-                        error = getString(R.string.db_unreachable)
-                    )
-                }
+                GuardianState.update { it.copy(error = getString(R.string.db_unreachable)) }
             }
 
-            FirebaseRepo.listenChildInfo(code) { model, lastSeen, _, battery, charging, adminActive, vpnReady, accessibilityActive, externalVpn ->
+            childInfoL = FirebaseRepo.listenChildInfo(code) { model, lastSeen, _, battery, charging, adminActive, vpnReady, accessibilityActive, externalVpn ->
+                if (model.isNotBlank() && Prefs.getChildLabel(this, code).isNullOrBlank()) {
+                    Prefs.setChildLabel(this, code, model)
+                    renderChildChips()
+                }
                 GuardianState.update {
                     it.copy(
                         model = model, lastSeen = lastSeen,
@@ -217,42 +365,53 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            FirebaseRepo.listenInstalledApps(code) { apps ->
+            appsL = FirebaseRepo.listenInstalledApps(code) { apps ->
                 GuardianState.update { it.copy(installedApps = apps) }
             }
 
-            FirebaseRepo.listenPolicy(code) { p ->
+            policyL = FirebaseRepo.listenPolicy(code) { p ->
+                policyLoaded = true
+                if (p.childName.isNotBlank()) {
+                    Prefs.setChildLabel(this, code, p.childName)
+                    renderChildChips()
+                }
                 GuardianState.update { it.copy(policy = p) }
             }
 
             val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-            FirebaseRepo.listenUsageToday(code, today) { usage ->
+            listeningDate = today
+            usageL = FirebaseRepo.listenUsageToday(code, today) { usage ->
                 GuardianState.update { it.copy(usage = usage.filterKeys { k -> k != packageName }) }
             }
 
-            FirebaseRepo.listenLocation(code) { lat, lng, ts ->
+            locL = FirebaseRepo.listenLocation(code) { lat, lng, ts ->
                 GuardianState.update { it.copy(lat = lat, lng = lng, locationTs = ts) }
             }
 
-            FirebaseRepo.listenRequests(code) { list ->
+            reqL = FirebaseRepo.listenRequests(code) { list ->
                 GuardianState.update { it.copy(requests = list) }
             }
 
-            FirebaseRepo.listenTrack(code, today) { points ->
+            trackL = FirebaseRepo.listenTrack(code, today) { points ->
                 GuardianState.update { it.copy(track = points) }
             }
 
-            FirebaseRepo.listenEvents(code) { e ->
+            callsL = FirebaseRepo.listenCalls(code) { calls ->
+                GuardianState.update { it.copy(calls = calls) }
+            }
+
+            eventsL = FirebaseRepo.listenEvents(code) { e ->
                 events.removeAll { it.id == e.id }
                 events.add(e)
                 val recent = events.sortedByDescending { it.ts }.take(120)
                 GuardianState.update { it.copy(events = recent) }
             }
 
-            FirebaseRepo.listenAlerts(code) { alert ->
+            alertsL = FirebaseRepo.listenAlerts(code) { alert ->
                 if (alert.ts >= attachedAt && !alert.seen) {
-                    AlertNotifier.show(this, alert)
-                    FirebaseRepo.markAlertSeen(code, alert.id)
+                    if (AlertNotifier.show(this, alert)) {
+                        FirebaseRepo.markAlertSeen(code, alert.id)
+                    }
                 }
                 alerts.removeAll { it.id == alert.id }
                 alerts.add(alert)
@@ -262,7 +421,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ── Actions the tabs call into ────────────────────────────────────────────
+    // ── Actions the tabs call into ───────────────────────────────────────────
 
     fun sendCommand(type: String, confirmation: String) {
         if (!::code.isInitialized) return
@@ -270,9 +429,30 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, confirmation, Toast.LENGTH_SHORT).show()
     }
 
+    fun setDeviceLocked(locked: Boolean) {
+        if (!::code.isInitialized) return
+        savePolicy { it.locked = locked }
+        sendCommand(
+            if (locked) "LOCK_NOW" else "UNLOCK",
+            getString(if (locked) R.string.lock_sent else R.string.unlock_sent)
+        )
+    }
+
+    fun setInternetPaused(paused: Boolean) {
+        if (!::code.isInitialized) return
+        savePolicy {
+            it.internetBlocked = paused
+            it.internetTimerUntil = 0L
+        }
+        sendCommand(
+            if (paused) "BLOCK_INTERNET" else "ALLOW_INTERNET",
+            getString(if (paused) R.string.internet_paused else R.string.internet_resumed)
+        )
+    }
+
     fun decideRequest(id: String, approve: Boolean) {
         if (!::code.isInitialized) return
-        com.tarek.guardian.alerts.RequestNotifier.cancel(this, id)
+        RequestNotifier.cancel(this, code, id)
         FirebaseRepo.decideRequest(code, id, approve) { ok ->
             runOnUiThread {
                 Toast.makeText(
@@ -284,26 +464,45 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    fun savePolicy(mutate: (com.tarek.guardian.data.Policy) -> Unit) {
+    fun grantInstantBonus(minutes: Int) {
         if (!::code.isInitialized) return
-        val p = GuardianState.snapshot.policy
-        mutate(p)
-        FirebaseRepo.setPolicy(code, p)
+        FirebaseRepo.addBonusMinutes(code, minutes) { ok ->
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    if (ok) getString(R.string.bonus_granted_toast, GuardianState.formatDuration(minutes))
+                    else getString(R.string.request_decide_failed),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     }
 
-    /**
-     * Opens internet for exactly [minutes], then it re-blocks itself.
-     *
-     * Written straight to the policy rather than through [sendCommand]: the
-     * child's [com.tarek.guardian.monitor.MonitorService] already reacts
-     * to a policy change immediately (it un-tunnels the VPN in `applyPolicy`),
-     * so a command round-trip isn't needed — and using one here would race
-     * against `internetTimerUntil`, since BLOCK_INTERNET/ALLOW_INTERNET clear
-     * that field to keep a manual toggle from fighting a stale timer.
-     */
+    fun savePolicy(mutate: (Policy) -> Unit) {
+        if (!::code.isInitialized) return
+        if (policyLoaded) {
+            val copy = GuardianState.snapshot.policy.copy()
+            mutate(copy)
+            GuardianState.update { it.copy(policy = copy) }
+            FirebaseRepo.setPolicy(code, copy)
+            if (copy.childName.isNotBlank()) {
+                Prefs.setChildLabel(this, code, copy.childName)
+                renderChildChips()
+            }
+        } else {
+            FirebaseRepo.readPolicy(code) { remote ->
+                val base = (remote ?: GuardianState.snapshot.policy).copy()
+                mutate(base)
+                policyLoaded = true
+                GuardianState.update { it.copy(policy = base) }
+                FirebaseRepo.setPolicy(code, base)
+            }
+        }
+    }
+
     fun openInternetTimer(minutes: Int) {
         savePolicy {
-            it.internetBlocked = false
+            it.internetBlocked = true
             it.internetTimerUntil = System.currentTimeMillis() + minutes * 60_000L
         }
         Toast.makeText(
@@ -318,13 +517,44 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, getString(R.string.pair_opening), Toast.LENGTH_SHORT).show()
         FirebaseRepo.openPairing(code) { ok, err ->
             if (isFinishing) return@openPairing
-            val msg = if (ok) getString(R.string.pair_window_open, code)
-                      else getString(R.string.pair_window_failed, pairingErrorText(this, err))
-            AlertDialog.Builder(this)
-                .setTitle(if (ok) "✓" else "✗")
-                .setMessage(msg)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            if (ok) {
+                QrPairing.showQrDialog(
+                    this,
+                    code,
+                    getString(R.string.qr_pair_title),
+                    getString(R.string.pair_window_open, code),
+                    prefix = "FG"
+                )
+            } else {
+                AlertDialog.Builder(this)
+                    .setTitle("✗")
+                    .setMessage(getString(R.string.pair_window_failed, pairingErrorText(this, err)))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        }
+    }
+
+    fun inviteSecondParent() {
+        if (!::code.isInitialized) return
+        Toast.makeText(this, getString(R.string.pair_opening), Toast.LENGTH_SHORT).show()
+        FirebaseRepo.openParentPairing(code) { ok, err ->
+            if (isFinishing) return@openParentPairing
+            if (ok) {
+                QrPairing.showQrDialog(
+                    this,
+                    code,
+                    getString(R.string.second_parent_title),
+                    getString(R.string.second_parent_hint, code),
+                    prefix = "FG-PARENT"
+                )
+            } else {
+                AlertDialog.Builder(this)
+                    .setTitle("✗")
+                    .setMessage(getString(R.string.pair_window_failed, pairingErrorText(this, err)))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
         }
     }
 
@@ -348,14 +578,6 @@ class MainActivity : AppCompatActivity() {
 
     fun openAbout() = startActivity(Intent(this, AboutActivity::class.java))
 
-    /**
-     * Asks Android to stop dozing this app.
-     *
-     * The alert listener is a foreground service, but on Doze-aggressive OEMs
-     * (Huawei among the worst) it still gets frozen, which is why notifications
-     * arrived in batches instead of at once. Being on the unrestricted list is the
-     * only supported fix; the dialog is Android's, so the parent has to accept it.
-     */
     fun requestNoDoze() {
         try {
             val pm = getSystemService(android.os.PowerManager::class.java)
@@ -380,13 +602,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** True when Android will not freeze our listener. */
     fun isBatteryUnrestricted(): Boolean = try {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
             getSystemService(android.os.PowerManager::class.java)
                 ?.isIgnoringBatteryOptimizations(packageName) == true
     } catch (_: Exception) { true }
-
-    private fun ignoreBatteryOptimisations() = Unit
-
 }

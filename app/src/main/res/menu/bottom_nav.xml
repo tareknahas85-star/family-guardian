@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Four tabs, matching the Family Guardian navigation spec. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/tab_dashboard"
@@ -8,11 +7,7 @@
     <item
         android:id="@+id/tab_activity"
         android:icon="@drawable/ic_nav_activity"
-        android:title="@string/tab_activity" />
-    <item
-        android:id="@+id/tab_live"
-        android:icon="@drawable/ic_nav_live"
-        android:title="@string/tab_live" />
+        android:title="@string/tab_apps_logs" />
     <item
         android:id="@+id/tab_settings"
         android:icon="@drawable/ic_nav_settings"

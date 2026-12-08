@@ -4,245 +4,520 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
-    android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="20dp">
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="20dp">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical">
 
         <!-- Alerts blocked warning -->
-        <LinearLayout android:id="@+id/boxNotifWarning"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:background="@drawable/bg_warning_card"
-            android:padding="14dp" android:layout_marginBottom="14dp" android:visibility="gone">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/notif_off_title" android:textStyle="bold"
-                android:textSize="15sp" android:textColor="@color/on_tertiary_container" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        <LinearLayout
+            android:id="@+id/boxNotifWarning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_warning_card"
+            android:padding="14dp"
+            android:layout_marginBottom="14dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/notif_off_title"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:textColor="@color/on_tertiary_container" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:text="@string/notif_off_body"
-                android:textSize="13sp" android:textColor="@color/on_tertiary_container"
-                android:paddingTop="4dp" android:paddingBottom="8dp" />
-            <Button android:id="@+id/btnFixNotif" style="@style/Button.Primary"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/on_tertiary_container"
+                android:paddingTop="4dp"
+                android:paddingBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnFixNotif"
+                style="@style/Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:text="@string/notif_turn_on" />
-            <Button android:id="@+id/btnFixDoze" style="@style/Button.Primary"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
+
+            <Button
+                android:id="@+id/btnFixDoze"
+                style="@style/Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:text="@string/notif_stop_doze"
-                android:layout_marginTop="8dp" android:visibility="gone" />
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- ══ Requests from the child — only shown while something is waiting ══ -->
-        <androidx.cardview.widget.CardView android:id="@+id/cardRequests" style="@style/Card.Guardian"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
+        <androidx.cardview.widget.CardView
+            android:id="@+id/cardRequests"
+            style="@style/Card.Guardian"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:visibility="gone">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:padding="18dp">
-                <TextView style="@style/Text.SectionLabel" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="@string/requests_title" />
-                <LinearLayout android:id="@+id/requestsHost" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:orientation="vertical"
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    style="@style/Text.SectionLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/requests_title" />
+
+                <LinearLayout
+                    android:id="@+id/requestsHost"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
                     android:paddingTop="6dp" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- Status: location + connection -->
-        <androidx.cardview.widget.CardView style="@style/Card.Guardian"
-            android:layout_width="match_parent" android:layout_height="wrap_content">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:padding="18dp" android:gravity="center_vertical">
-                <TextView android:layout_width="44dp" android:layout_height="44dp"
-                    android:background="@drawable/bg_pill_emerald" android:gravity="center"
-                    android:text="📍" android:textSize="20sp" />
-                <LinearLayout android:layout_width="0dp" android:layout_weight="1"
-                    android:layout_height="wrap_content" android:orientation="vertical"
-                    android:layout_marginStart="12dp">
-                    <TextView style="@style/Text.SectionLabel" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:text="@string/current_location" />
-                    <TextView android:id="@+id/tvLocation" style="@style/Text.Title"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/unknown" />
-                    <TextView android:id="@+id/tvZoneState" style="@style/Text.Caption"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <!-- ══ Card 1: Unified Child Status, Location, & Embedded Map ══ -->
+        <androidx.cardview.widget.CardView
+            style="@style/Card.Guardian"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_pill_emerald"
+                        android:gravity="center"
+                        android:text="📍"
+                        android:textSize="19sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginStart="12dp">
+
+                        <TextView
+                            android:id="@+id/tvDevice"
+                            style="@style/Text.Title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/not_connected" />
+
+                        <TextView
+                            android:id="@+id/tvSeen"
+                            style="@style/Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="end">
+
+                        <TextView
+                            android:id="@+id/tvBattery"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/on_surface"
+                            android:text="—" />
+
+                        <TextView
+                            android:id="@+id/tvConnection"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/secondary_dark"
+                            android:text="—" />
+                    </LinearLayout>
                 </LinearLayout>
-                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:orientation="vertical" android:gravity="end">
-                    <TextView android:id="@+id/tvBattery" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="14sp"
-                        android:textStyle="bold" android:textColor="@color/on_surface"
-                        android:text="—" />
-                    <TextView android:id="@+id/tvConnection" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="13sp"
-                        android:textStyle="bold" android:textColor="@color/secondary_dark"
-                        android:text="—" android:paddingTop="2dp" />
+
+                <TextView
+                    android:id="@+id/tvLocation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/on_surface"
+                    android:paddingTop="12dp"
+                    android:text="@string/unknown" />
+
+                <TextView
+                    android:id="@+id/tvZoneState"
+                    style="@style/Text.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="10dp" />
+
+                <!-- Embedded interactive OpenStreetMap -->
+                <androidx.cardview.widget.CardView
+                    android:layout_width="match_parent"
+                    android:layout_height="200dp"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp">
+
+                    <org.osmdroid.views.MapView
+                        android:id="@+id/mapDashboard"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </androidx.cardview.widget.CardView>
+
+                <!-- Protection status pill / missing grants -->
+                <TextView
+                    android:id="@+id/tvProtectionPill"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:paddingTop="10dp" />
+
+                <TextView
+                    android:id="@+id/tvZonesSummary"
+                    style="@style/Text.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="12dp">
+
+                    <Button
+                        android:id="@+id/btnLocate"
+                        style="@style/Button.Primary"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="@string/locate_now" />
+
+                    <Button
+                        android:id="@+id/btnMap"
+                        style="@style/Button.Outline"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="@string/open_map"
+                        android:layout_marginStart="10dp" />
                 </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnPair"
+                    style="@style/Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/open_pairing_window"
+                    android:paddingStart="0dp" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- Daily screen time ring -->
-        <androidx.cardview.widget.CardView style="@style/Card.Guardian"
-            android:layout_width="match_parent" android:layout_height="wrap_content">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:padding="18dp">
-                <TextView style="@style/Text.SectionLabel" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="@string/daily_screen_time" />
-                <TextView android:id="@+id/tvLimit" style="@style/Text.Caption"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+        <!-- ══ Card 2: Smart Single-State Quick Controls ══ -->
+        <androidx.cardview.widget.CardView
+            style="@style/Card.Guardian"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    style="@style/Text.SectionLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/quick_actions"
                     android:paddingBottom="10dp" />
-                <FrameLayout android:layout_width="180dp" android:layout_height="180dp"
+
+                <!-- Phone lock row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/tvLockState"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/on_surface" />
+
+                    <Button
+                        android:id="@+id/btnToggleLock"
+                        style="@style/Button.Primary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/lock" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/surface_container"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="12dp" />
+
+                <!-- Internet state row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/tvNetState"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/on_surface" />
+
+                    <Button
+                        android:id="@+id/btnToggleNet"
+                        style="@style/Button.Outline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/pause_internet" />
+                </LinearLayout>
+
+                <!-- Quick temporary internet chips -->
+                <TextView
+                    style="@style/Text.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/temp_internet"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="4dp" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipNet15"
+                            style="@style/Widget.Material3.Chip.Assist"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/chip_15m"
+                            android:layout_marginEnd="6dp" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipNet30"
+                            style="@style/Widget.Material3.Chip.Assist"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/chip_30m"
+                            android:layout_marginEnd="6dp" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipNet60"
+                            style="@style/Widget.Material3.Chip.Assist"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/chip_1h"
+                            android:layout_marginEnd="6dp" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipNet120"
+                            style="@style/Widget.Material3.Chip.Assist"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/chip_2h" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- ══ Card 3: Daily Screen Time Ring + Instant Bonus ══ -->
+        <androidx.cardview.widget.CardView
+            style="@style/Card.Guardian"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    style="@style/Text.SectionLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/daily_screen_time" />
+
+                <TextView
+                    android:id="@+id/tvLimit"
+                    style="@style/Text.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="10dp" />
+
+                <FrameLayout
+                    android:layout_width="172dp"
+                    android:layout_height="172dp"
                     android:layout_gravity="center">
-                    <com.tarek.guardian.widget.ProgressRingView android:id="@+id/ring"
-                        android:layout_width="match_parent" android:layout_height="match_parent" />
-                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:orientation="vertical" android:layout_gravity="center"
+
+                    <com.tarek.guardian.widget.ProgressRingView
+                        android:id="@+id/ring"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_gravity="center"
                         android:gravity="center">
-                        <TextView android:id="@+id/tvUsedTotal" style="@style/Text.Metric"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="0m" android:textSize="26sp" />
-                        <TextView android:id="@+id/tvRemaining" style="@style/Text.Caption"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+
+                        <TextView
+                            android:id="@+id/tvUsedTotal"
+                            style="@style/Text.Metric"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0m"
+                            android:textSize="26sp" />
+
+                        <TextView
+                            android:id="@+id/tvRemaining"
+                            style="@style/Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
                     </LinearLayout>
                 </FrameLayout>
-                <TextView android:id="@+id/tvTopApps" style="@style/Text.Body"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:textSize="14sp" android:paddingTop="14dp"
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center"
+                    android:layout_marginTop="12dp">
+
+                    <Button
+                        android:id="@+id/btnBonus15"
+                        style="@style/Button.Safe"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="@string/quick_bonus_15" />
+
+                    <Button
+                        android:id="@+id/btnBonus30"
+                        style="@style/Button.Outline"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="@string/quick_bonus_30"
+                        android:layout_marginStart="10dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvTopApps"
+                    style="@style/Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="14sp"
+                    android:paddingTop="14dp"
                     android:text="@string/waiting_child" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- Device, position and protection — folded in from the removed Kids tab -->
-        <androidx.cardview.widget.CardView style="@style/Card.Guardian"
-            android:layout_width="match_parent" android:layout_height="wrap_content">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:padding="18dp">
-                <TextView style="@style/Text.SectionLabel" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="@string/child_device" />
-                <TextView android:id="@+id/tvDevice" style="@style/Text.Title"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/not_connected" android:paddingTop="4dp" />
-                <TextView android:id="@+id/tvSeen" style="@style/Text.Caption"
-                    android:layout_width="match_parent" android:layout_height="wrap_content" />
-                <!-- Bold and colour-coded on purpose: a small grey caption here
-                     went unnoticed and looked like nothing had changed even when
-                     it correctly said a permission was missing. -->
-                <TextView android:id="@+id/tvAdminStatus" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:textSize="14sp"
-                    android:textStyle="bold" android:paddingTop="10dp" />
-                <TextView android:id="@+id/tvVpnStatus" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:textSize="14sp"
-                    android:textStyle="bold" android:paddingTop="2dp" />
-                <TextView android:id="@+id/tvAccessibilityStatus" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:textSize="14sp"
-                    android:textStyle="bold" android:paddingTop="2dp" />
-                <TextView android:id="@+id/tvZonesSummary" style="@style/Text.Caption"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:paddingTop="6dp" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="horizontal" android:layout_marginTop="12dp">
-                    <Button android:id="@+id/btnMap" style="@style/Button.Primary"
-                        android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:text="@string/open_map" />
-                    <Button android:id="@+id/btnLocate" style="@style/Button.Outline"
-                        android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:text="@string/locate_now"
-                        android:layout_marginStart="10dp" />
-                </LinearLayout>
-                <Button android:id="@+id/btnPair" style="@style/Button.Text"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/open_pairing_window" android:paddingStart="0dp" />
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+        <!-- ══ Card 4: Today's Highlights ══ -->
+        <androidx.cardview.widget.CardView
+            style="@style/Card.Guardian"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
-        <!-- Quick actions -->
-        <androidx.cardview.widget.CardView style="@style/Card.Guardian"
-            android:layout_width="match_parent" android:layout_height="wrap_content">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:padding="18dp">
-                <TextView style="@style/Text.SectionLabel" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="@string/quick_actions"
-                    android:paddingBottom="10dp" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-                    <Button android:id="@+id/btnLock" style="@style/Button.Primary"
-                        android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:text="@string/lock" />
-                    <Button android:id="@+id/btnUnlock" style="@style/Button.Safe"
-                        android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:text="@string/unlock"
-                        android:layout_marginStart="10dp" />
-                </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="horizontal" android:layout_marginTop="10dp">
-                    <Button android:id="@+id/btnNetOff" style="@style/Button.Outline"
-                        android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:text="@string/pause_internet" />
-                    <Button android:id="@+id/btnNetOn" style="@style/Button.Outline"
-                        android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:text="@string/resume"
-                        android:layout_marginStart="10dp" />
-                </LinearLayout>
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
 
-        <!-- Temporary internet window -->
-        <androidx.cardview.widget.CardView style="@style/Card.Guardian"
-            android:layout_width="match_parent" android:layout_height="wrap_content">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:padding="18dp">
-                <TextView style="@style/Text.SectionLabel" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="@string/temp_internet" />
-                <TextView android:id="@+id/tvNetTimerStatus" style="@style/Text.Caption"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:paddingTop="4dp" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="horizontal" android:gravity="center_vertical"
-                    android:layout_marginTop="10dp">
-                    <TextView android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:text="@string/duration"
-                        android:textSize="14sp" android:textColor="@color/on_surface" />
-                    <TextView android:id="@+id/tvNetTimerValue" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="16sp"
-                        android:textStyle="bold" android:textColor="@color/primary" />
-                </LinearLayout>
-                <com.google.android.material.slider.Slider android:id="@+id/sliderNetTimer"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:valueFrom="10" android:valueTo="360" android:stepSize="10"
-                    android:value="30" android:layout_marginTop="4dp" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-                    <TextView style="@style/Text.Caption" android:layout_width="0dp"
-                        android:layout_weight="1" android:layout_height="wrap_content"
-                        android:text="@string/fmt_10min" />
-                    <TextView style="@style/Text.Caption" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:text="@string/fmt_6h" />
-                </LinearLayout>
-                <Button android:id="@+id/btnOpenNetTimer" style="@style/Button.Primary"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/open_internet_temp" android:layout_marginTop="8dp" />
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-        <!-- Recent activity -->
-        <androidx.cardview.widget.CardView style="@style/Card.Guardian"
-            android:layout_width="match_parent" android:layout_height="wrap_content">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:padding="18dp">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="horizontal" android:gravity="center_vertical">
-                    <TextView style="@style/Text.SectionLabel" android:layout_width="0dp"
-                        android:layout_weight="1" android:layout_height="wrap_content"
+                    <TextView
+                        style="@style/Text.SectionLabel"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
                         android:text="@string/todays_activity" />
-                    <TextView android:id="@+id/tvFeedCount" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="12sp"
-                        android:textStyle="bold" android:textColor="@color/on_surface_variant" />
+
+                    <TextView
+                        android:id="@+id/tvFeedCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/on_surface_variant" />
                 </LinearLayout>
-                <LinearLayout android:id="@+id/feedHost"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical" android:paddingTop="6dp" />
-                <TextView android:id="@+id/tvFeedEmpty" style="@style/Text.Body"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:textSize="14sp" android:text="@string/nothing_today" />
-                <Button android:id="@+id/btnTestNotif" style="@style/Button.Text"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/send_test_notif" android:paddingStart="0dp" />
+
+                <LinearLayout
+                    android:id="@+id/feedHost"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="6dp" />
+
+                <TextView
+                    android:id="@+id/tvFeedEmpty"
+                    style="@style/Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="14sp"
+                    android:text="@string/nothing_today" />
+
+                <Button
+                    android:id="@+id/btnTestNotif"
+                    style="@style/Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/send_test_notif"
+                    android:paddingStart="0dp" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
     </LinearLayout>

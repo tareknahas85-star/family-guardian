@@ -3,14 +3,22 @@
 ## Parts of the app
 
 ### UI (`ui/`)
-- **RoleSelectActivity** — the first screen. Choose Parent or Child. The choice is
-  saved on the phone. On a child phone it cannot be changed back.
-- **ParentActivity** — the parent dashboard: pairing code, instant buttons, live
-  usage report, and the list of recent alerts.
-- **GuardSettingsActivity** — where the parent sets up call filtering, safe
-  places, time rules, the SOS button and the weekly report.
-- **ChildSetupActivity** — enter the pairing code, then grant permissions in
-  order. Also holds the SOS button.
+- **RoleSelectActivity** — welcome screen with quick language chips and role cards
+  (Parent or Child). On a child phone the role cannot be switched back.
+- **MainActivity** — parent shell with a multi-child top chip switcher, QR pairing
+  actions, and 3 bottom tabs:
+  - **DashboardFragment** — unified child status, embedded OpenStreetMap (`GuardianMapHelper`),
+    smart lock/internet toggles, quick temp-internet chips, and daily screen-time ring with 1-tap bonuses.
+  - **ActivityTabFragment** — segmented view of Apps & Usage (search/filters/limits/blocking),
+    Call Log & Today's Places, and Live Feed.
+  - **SettingsTabFragment** — 6-card hub opening focused bottom-sheet editors (Schedules with
+    TimePicker & day chips, Call Filtering with Contact Picker chips, Safe Zones, Safe Browsing &
+    blocked domains, Rewards, and Family/Child Name/Parent PIN/Language/About).
+- **ChildSetupActivity** & **ChildRequestsPanel** — separates friendly daily child mode
+  (remaining time ring, ask for time, tasks, SOS) from parent technical setup (QR scanner +
+  8 permission steps), optionally locked by a parent PIN.
+- **LockScreenActivity** — trusted calling & SOS screen while the whole device is locked.
+- **QrPairing** — QR bitmap generation and ML Kit zero-permission code scanner.
 - **AboutActivity** — contact details, app version, and the e-signature.
 
 ### Device control (`admin/`)
@@ -105,15 +113,14 @@ Firebase keys cannot contain a dot, so package names are stored with `_` instead
 ### Who can read what
 
 Rules are in [`database.rules.json`](../database.rules.json). A device can only
-touch `/devices/{code}` if its Firebase user id is listed under `members`. A
-device can add itself when either the code is brand new, or the parent has opened
-a pairing window. So a stranger cannot guess a code and read a child's location.
+read `/devices/{code}` if its Firebase UID is listed under `owner`, `parents`, or
+`members`. Only `owner` or `parents` UIDs may write `policy`, `commands`,
+`pairingOpenUntil`, or `parentPairingOpenUntil`, while child `members` may only
+write `info`, `reports`, `alerts`, `events`, `state`, `fcmToken`, `commands/*/done`,
+and new `pending` requests.
 
 ---
 
 ## Ideas for later
 
-- A map inside the parent app instead of opening Google Maps.
-- Blocking single websites by name inside `FilterVpnService`.
-- A screen to edit app time limits, instead of writing them into the database.
-- A button in the parent app to remove supervision, so ADB is not needed.
+- A button in the parent app to remove Device Owner supervision, so ADB is not needed.

@@ -501,4 +501,106 @@
     <string name="timeline_empty">لسا ما انسجّلت تحركات اليوم.</string>
     <string name="timeline_route">ورجيني الطريق عالخريطة</string>
     <string name="timeline_range">%1$s – %2$s</string>
+
+    <!-- v6.0 UI & Features -->
+    <string name="role_subtitle">رقابة أبوية واضحة — والولد دايمًا بيعرف</string>
+    <string name="role_parent_desc">تحكّم بوقت الشاشة والتطبيقات والأماكن الآمنة والنت والمكالمات.</string>
+    <string name="role_parent_btn">كمل كأهل</string>
+    <string name="role_child_desc">إعداد الرقابة وإعطاء الولد شاشة بسيطة لطلب الوقت أو الاستغاثة.</string>
+    <string name="role_child_btn">كمل كجهاز ولد</string>
+
+    <string name="tab_apps_logs">التطبيقات والسجل</string>
+    <string name="show_qr_code">عرض رمز QR</string>
+    <string name="scan_qr_code">امسح رمز QR</string>
+    <string name="qr_pair_title">امسح الرمز للربط</string>
+    <string name="copy_code">نسخ الرمز</string>
+    <string name="code_copied">اننسخ الرمز: %1$s</string>
+    <string name="qr_scan_unavailable">الماسح مو متاح عهالجهاز — اكتب الرمز من 6 أحرف يدوي.</string>
+
+    <string name="chip_add_child">+ إضافة ولد</string>
+    <string name="add_child_title">إضافة ولد تاني</string>
+    <string name="add_child_new">إنشاء رمز جديد لولد</string>
+    <string name="remove_child_title">إزالة الولد من القائمة</string>
+    <string name="remove_child_confirm">بدك تشيل %1$s من قائمة الأجهزة عهالموبايل؟ فيك ترجع تضيفه بالرمز بأي وقت.</string>
+
+    <string name="child_parent_setup">⚙ إعدادات الأهل</string>
+    <string name="child_done_setup">✓ تم الإعداد</string>
+    <string name="child_missing_perm_title">في صلاحيات ناقصة</string>
+    <string name="child_fix_setup">افتح إعدادات الأهل</string>
+    <string name="perm_short_usage">بيانات الاستخدام</string>
+    <string name="perm_short_acc">حجب التطبيقات</string>
+    <string name="perm_short_admin">مسؤول الجهاز</string>
+    <string name="perm_short_vpn">فلتر النت</string>
+    <string name="enter_parent_pin">رمز PIN للأهل</string>
+    <string name="parent_pin_title">رمز PIN لقفل إعدادات جهاز الولد</string>
+    <string name="wrong_pin">الرمز غلط</string>
+
+    <string name="at_zone">بـ %1$s</string>
+    <string name="dash_protection_ok">✓ كل الحمايات شغّالة تمام</string>
+    <string name="state_locked">🔒 الموبايل مقفول</string>
+    <string name="state_unlocked">🔓 الموبايل مفتوح</string>
+    <string name="state_net_off">⛔ النت مقطوع</string>
+    <string name="state_net_safe">🛡 التصفح الآمن شغّال</string>
+    <string name="state_net_on">🌐 النت شغّال</string>
+    <string name="chip_15m">+15د</string>
+    <string name="chip_30m">+30د</string>
+    <string name="chip_1h">+1س</string>
+    <string name="chip_2h">+2س</string>
+    <string name="quick_bonus_15">🎁 +15د مكافأة</string>
+    <string name="quick_bonus_30">🎁 +30د مكافأة</string>
+    <string name="bonus_granted_toast">انضافت %1$s مكافأة لليوم</string>
+
+    <string name="sec_apps">التطبيقات</string>
+    <string name="sec_calls">المكالمات والأماكن</string>
+    <string name="sec_live">مباشر</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_used">استُعمل اليوم</string>
+    <string name="filter_blocked">المقيّد</string>
+    <string name="call_log_title">سجل المكالمات</string>
+    <string name="no_calls_yet">لسا ما انسجّلت مكالمات.</string>
+    <string name="recent_alerts_title">آخر التنبيهات</string>
+    <string name="call_missed">فايتة</string>
+    <string name="call_rejected">مرفوضة</string>
+    <string name="block_number">احجب</string>
+    <string name="unblock_number">فك الحجب</string>
+
+    <string name="set_card_schedule">وقت الشاشة والجداول</string>
+    <string name="set_card_web">التصفح الآمن والحماية</string>
+    <string name="set_card_family">العائلة والـ PIN واللغة</string>
+    <string name="rules_count">%1$d قواعد</string>
+    <string name="safe_browsing_on">التصفح الآمن شغّال</string>
+    <string name="safe_browsing_off">التصفح الآمن مطفي</string>
+    <string name="domains_count">%1$d مواقع محجوبة</string>
+    <string name="tasks_count">%1$d مهمات</string>
+    <string name="add_custom_rule">+ جدول مخصص</string>
+    <string name="rule_enabled">شغّال</string>
+    <string name="rule_paused">متوقف</string>
+    <string name="rule_name_hint">اسم القاعدة (مثلاً المسا)</string>
+    <string name="rule_from_time">من: %1$s</string>
+    <string name="rule_to_time">إلى: %1$s</string>
+    <string name="day_sun">أحد</string>
+    <string name="day_mon">إثنين</string>
+    <string name="day_tue">ثلاثاء</string>
+    <string name="day_wed">أربعاء</string>
+    <string name="day_thu">خميس</string>
+    <string name="day_fri">جمعة</string>
+    <string name="day_sat">سبت</string>
+    <string name="custom_rule_default">قاعدة مخصصة</string>
+    <string name="pick_from_contacts">📒 جهات الاتصال</string>
+    <string name="add_number_manual">+ رقم يدوي</string>
+    <string name="none_added">لسا ما انضاف شي</string>
+    <string name="phone_number_hint">رقم الموبايل</string>
+    <string name="add_zone_child">📍 ضيف بموقع الولد هلأ</string>
+    <string name="add_zone_new">إضافة مكان آمن</string>
+    <string name="blocked_domains_title">المواقع المحجوبة</string>
+    <string name="add_blocked_domain">+ احجب موقع</string>
+    <string name="preset_task_homework">الوظيفة</string>
+    <string name="preset_task_room">ترتيب الغرفة</string>
+    <string name="preset_task_reading">قراءة</string>
+    <string name="child_name_label">اسم الولد</string>
+    <string name="child_name_hint">الاسم اللي بيظهر باللوحة (مثلاً عمر)</string>
+    <string name="save_child_name">احفظ الاسم</string>
+    <string name="parent_pin_hint">4 أرقام أو أكتر (اتركه فاضي للإلغاء)</string>
+    <string name="save_parent_pin">احفظ الـ PIN</string>
+    <string name="pin_too_short">اكتب 4 أرقام عالأقل أو اتركه فاضي لتلغيه</string>
 </resources>

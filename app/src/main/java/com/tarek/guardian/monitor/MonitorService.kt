@@ -188,6 +188,7 @@ class MonitorService : Service() {
             lastEventTrim = now
             FirebaseRepo.trimEvents(code)
             FirebaseRepo.trimTrack(code)
+            FirebaseRepo.trimCalls(code)
         }
     }
 
@@ -223,12 +224,18 @@ class MonitorService : Service() {
 
         AppBlockService.blockedPackages = blocked
 
-        // Device Owner can hard-hide apps, which survives a task-switch.
-        overLimit.forEach { policyMgr.setAppHidden(it, true) }
-        schedule.blockedApps.forEach { policyMgr.setAppHidden(it, true) }
+        // Device Owner can hard-hide apps, which survives a task-switch; un-hide
+        // apps that are no longer blocked (e.g. unblocked, limit raised, or midnight reset).
+        val appsToHide = HashSet<String>(policy.blockedApps).apply {
+            addAll(overLimit)
+            addAll(schedule.blockedApps)
+        }
+        syncHiddenApps(appsToHide)
 
-        if (schedule.lockDevice) policyMgr.lockNow()
-        if (overDailyBudget && policy.lockWhenLimitReached) policyMgr.lockNow()
+        if (policy.locked || schedule.lockDevice || (overDailyBudget && policy.lockWhenLimitReached)) {
+            AppBlockService.showLockScreen(this)
+            policyMgr.lockNow()
+        }
 
         // A temporary-open window overrides the standing block while it's
         // active. Once it passes, re-block and clear the timer ourselves —
@@ -360,27 +367,34 @@ class MonitorService : Service() {
         }
     }
 
+    /**
+     * Reconciles Device Owner hidden packages with [shouldHide] so any app
+     * previously hidden (by block toggle, limit, or schedule) is un-hidden
+     * as soon as the restriction is lifted.
+     */
+    private fun syncHiddenApps(shouldHide: Set<String>) {
+        if (!policyMgr.isDeviceOwner) return
+        val sp = getSharedPreferences("hidden_apps", MODE_PRIVATE)
+        val prev = sp.getStringSet("pkgs", emptySet()) ?: emptySet()
+        val targets = shouldHide.filter { it.isNotBlank() && it != "*" && it != packageName }.toSet()
+        for (pkg in prev - targets) {
+            policyMgr.setAppHidden(pkg, false)
+        }
+        for (pkg in targets) {
+            policyMgr.setAppHidden(pkg, true)
+        }
+        sp.edit().putStringSet("pkgs", targets).apply()
+    }
+
     private fun applyPolicy(p: Policy) {
-        val set = HashSet<String>(p.blockedApps)
+        Prefs.setChildPin(this, p.parentPin)
+        if (p.childName.isNotBlank()) Prefs.setChildLabel(this, code, p.childName)
+
         AppBlockService.lockCalls = p.lockCalls
         AppBlockService.sosOnLock = p.sosEnabled
-        if (p.locked) set.add("*")
-        AppBlockService.blockedPackages = set
-        if (p.locked) {
-            // Lock screen first, so it is what shows when the phone is woken.
-            AppBlockService.showLockScreen(this)
-            policyMgr.lockNow()
-        }
-        p.blockedApps.forEach { policyMgr.setAppHidden(it, true) }
 
         FilterVpnService.blockedDomains = HashSet(p.blockedDomains)
         FilterVpnService.allowExternalVpn = p.allowExternalVpn
-        if (p.internetBlocked) {
-            FilterVpnService.confirmStillBlocked()
-            FilterVpnService.block(this)
-        } else {
-            openInternet()
-        }
 
         // Mirror the call rules locally — the screening service is started cold
         // by the telecom stack and cannot wait on Firebase.
@@ -397,6 +411,10 @@ class MonitorService : Service() {
 
         if (p.weeklyReport) WeeklyReportWorker.schedule(this)
         else WeeklyReportWorker.cancel(this)
+
+        // Apply combined restrictions immediately (preserving active schedules,
+        // daily limits, and internetTimerUntil).
+        enforce(UsageTracker.todayUsageMinutes(this))
     }
 
     private fun handleCommand(c: Command) {

@@ -47,7 +47,7 @@ object FirebaseRepo {
     /** How long to wait for the server before calling a pairing step failed. */
     private const val SERVER_TIMEOUT_MS = 20_000L
 
-    private val main = Handler(Looper.getMainLooper())
+    private val main by lazy { Handler(Looper.getMainLooper()) }
 
     /**
      * Adds this device's UID to the code's member list. Safe to call repeatedly.
@@ -153,6 +153,7 @@ object FirebaseRepo {
                         root(code).updateChildren(
                             mapOf(
                                 "owner" to u,
+                                "parents/$u" to true,
                                 "members/$u" to true,
                                 "pairingOpenUntil" to until
                             )
@@ -170,12 +171,65 @@ object FirebaseRepo {
 
     /**
      * Parent-side, for codes made before owners existed: records this device as
-     * owner if nobody is yet. The rules refuse it silently if an owner exists.
+     * owner if nobody is yet, and ensures this parent UID is listed under `parents/`.
      */
     fun ensureOwner(code: String) {
         val u = Auth.uid ?: return
         root(code).child("owner").get().addOnSuccessListener { s ->
-            if (!s.exists()) root(code).child("owner").setValue(u)
+            if (!s.exists()) {
+                root(code).updateChildren(mapOf("owner" to u, "parents/$u" to true))
+            } else if (s.getValue(String::class.java) == u) {
+                root(code).child("parents").child(u).setValue(true)
+            }
+        }
+    }
+
+    /** Parent-side: opens a temporary pairing window for a second parent (and child). */
+    fun openParentPairing(code: String, onResult: ((ok: Boolean, error: String?) -> Unit)? = null) {
+        if (code.isBlank()) { onResult?.invoke(false, "empty code"); return }
+        claimDeviceDetailed(code) { claimed, err ->
+            if (!claimed) { onResult?.invoke(false, err); return@claimDeviceDetailed }
+            val once = Once<Boolean, String?> { ok, e -> onResult?.invoke(ok, e) }
+            main.postDelayed({ once(false, ERR_TIMEOUT) }, SERVER_TIMEOUT_MS)
+            db.getReference(".info/serverTimeOffset")
+                .addListenerForSingleValueEvent(object : ValueEventListener {
+                    override fun onDataChange(s: DataSnapshot) = write(s.getValue(Long::class.java) ?: 0L)
+                    override fun onCancelled(e: DatabaseError) = write(0L)
+                    fun write(offset: Long) {
+                        val until = System.currentTimeMillis() + offset + PAIRING_WINDOW_MS
+                        root(code).updateChildren(
+                            mapOf(
+                                "pairingOpenUntil" to until,
+                                "parentPairingOpenUntil" to until
+                            )
+                        )
+                            .addOnSuccessListener { once(true, null) }
+                            .addOnFailureListener { e ->
+                                Log.e(TAG, "openParentPairing failed: ${e.message}")
+                                once(false, describe(e))
+                            }
+                    }
+                })
+        }
+    }
+
+    /** Second-parent join: adds this UID to both `members/` and `parents/`. */
+    fun claimParentDetailed(code: String, onResult: (ok: Boolean, error: String?) -> Unit) {
+        if (code.isBlank()) { onResult(false, "empty code"); return }
+        val once = Once(onResult)
+        Auth.withUid(
+            onFailed = { msg ->
+                Log.e(TAG, "claimParent($code): no uid — $msg")
+                once(false, "$ERR_AUTH: $msg")
+            }
+        ) { u ->
+            main.postDelayed({ once(false, ERR_TIMEOUT) }, SERVER_TIMEOUT_MS)
+            root(code).updateChildren(mapOf("members/$u" to true, "parents/$u" to true))
+                .addOnSuccessListener { once(true, null) }
+                .addOnFailureListener { e ->
+                    Log.e(TAG, "claimParent failed for $code: ${e.message}")
+                    once(false, describe(e))
+                }
         }
     }
 
@@ -288,7 +342,13 @@ object FirebaseRepo {
         val ref = root(code).child("alerts")
         val l = object : ChildEventListener {
             override fun onChildAdded(s: DataSnapshot, prev: String?) {
-                s.getValue(Alert::class.java)?.let(onAlert)
+                val alert = try {
+                    s.getValue(Alert::class.java)
+                } catch (e: Exception) {
+                    Log.e(TAG, "alerts/$code: failed to parse, skipping: ${e.message}")
+                    null
+                }
+                alert?.let(onAlert)
             }
             override fun onChildChanged(s: DataSnapshot, prev: String?) {}
             override fun onChildRemoved(s: DataSnapshot) {}
@@ -328,7 +388,13 @@ object FirebaseRepo {
         val ref = root(code).child("events").limitToLast(limit)
         val l = object : ChildEventListener {
             override fun onChildAdded(s: DataSnapshot, prev: String?) {
-                s.getValue(ActivityEvent::class.java)?.let(onEvent)
+                val ev = try {
+                    s.getValue(ActivityEvent::class.java)
+                } catch (e: Exception) {
+                    Log.e(TAG, "events/$code: failed to parse, skipping: ${e.message}")
+                    null
+                }
+                ev?.let(onEvent)
             }
             override fun onChildChanged(s: DataSnapshot, prev: String?) {}
             override fun onChildRemoved(s: DataSnapshot) {}
@@ -352,23 +418,77 @@ object FirebaseRepo {
                 val keepIds = newest.children.mapNotNull { it.key }.toSet()
                 root(code).child("events").get().addOnSuccessListener { all ->
                     val doomed = all.children.mapNotNull { it.key }.filter { it !in keepIds }
-                    if (doomed.isEmpty()) return@addOnSuccessListener
-                    val updates = doomed.associate { "$it" to null as Any? }
-                    root(code).child("events").updateChildren(updates)
+                    if (doomed.isNotEmpty()) {
+                        val updates = doomed.associate { "$it" to null as Any? }
+                        root(code).child("events").updateChildren(updates)
+                    }
                 }
             }
             .addOnFailureListener { e -> Log.e(TAG, "trimEvents failed: ${e.message}") }
     }
 
     // ---------- Reports (child -> parent) ----------
+
+    /** Bijective key encoding for Android package names (RTDB forbids '.'). */
+    internal fun encodePkgKey(pkg: String): String =
+        pkg.replace("%", "%25").replace("_", "%5F").replace(".", "_")
+
+    internal fun decodePkgKey(key: String): String =
+        key.replace("_", ".").replace("%5F", "_").replace("%25", "%")
+
     fun reportUsage(code: String, date: String, pkg: String, minutes: Int) {
-        // Firebase keys cannot contain '.', so store package with '_'.
         root(code).child("reports").child("usage").child(date)
-            .child(pkg.replace('.', '_')).setValue(minutes)
+            .child(encodePkgKey(pkg)).setValue(minutes)
     }
 
     fun reportCall(code: String, rec: CallRecord) {
         root(code).child("reports").child("calls").push().setValue(rec)
+    }
+
+    fun listenCalls(
+        code: String,
+        limit: Int = 50,
+        onData: (List<CallRecord>) -> Unit
+    ): ValueEventListener {
+        val ref = root(code).child("reports").child("calls").limitToLast(limit)
+        val l = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                val out = s.children.mapNotNull { c ->
+                    try {
+                        c.getValue(CallRecord::class.java)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "calls/$code: failed to parse, skipping: ${e.message}")
+                        null
+                    }
+                }.sortedByDescending { it.ts }
+                onData(out)
+            }
+            override fun onCancelled(e: DatabaseError) {
+                Log.e(TAG, "DB Error [calls/$code]: ${e.message}")
+            }
+        }
+        ref.addValueEventListener(l)
+        return l
+    }
+
+    fun detachCalls(code: String, limit: Int = 50, l: ValueEventListener) =
+        root(code).child("reports").child("calls").limitToLast(limit).removeEventListener(l)
+
+    fun trimCalls(code: String, keep: Int = 200) {
+        if (code.isBlank()) return
+        val ref = root(code).child("reports").child("calls")
+        ref.orderByKey().limitToLast(keep).get()
+            .addOnSuccessListener { newest ->
+                val keepIds = newest.children.mapNotNull { it.key }.toSet()
+                ref.get().addOnSuccessListener { all ->
+                    val doomed = all.children.mapNotNull { it.key }.filter { it !in keepIds }
+                    if (doomed.isNotEmpty()) {
+                        val updates = doomed.associate { it to null as Any? }
+                        ref.updateChildren(updates)
+                    }
+                }
+            }
+            .addOnFailureListener { e -> Log.e(TAG, "trimCalls failed: ${e.message}") }
     }
 
     fun reportLocation(code: String, lat: Double, lng: Double) {
@@ -405,8 +525,7 @@ object FirebaseRepo {
      */
     fun reportInstalledApps(code: String, apps: Map<String, String>) {
         if (code.isBlank() || apps.isEmpty()) return
-        // Firebase keys cannot contain a dot.
-        val safe = apps.entries.associate { (pkg, label) -> pkg.replace('.', '_') to label }
+        val safe = apps.entries.associate { (pkg, label) -> encodePkgKey(pkg) to label }
         root(code).child("reports").child("apps").setValue(safe)
     }
 
@@ -417,7 +536,7 @@ object FirebaseRepo {
             override fun onDataChange(s: DataSnapshot) {
                 val out = HashMap<String, String>()
                 for (c in s.children) {
-                    val pkg = c.key?.replace('_', '.') ?: continue
+                    val pkg = c.key?.let { decodePkgKey(it) } ?: continue
                     out[pkg] = c.getValue(String::class.java) ?: pkg
                 }
                 onData(out)
@@ -501,7 +620,7 @@ object FirebaseRepo {
                 val map = HashMap<String, Int>()
                 for (child in s.children) {
                     val v = child.getValue(Int::class.java) ?: 0
-                    map[child.key?.replace('_', '.') ?: ""] = v
+                    map[child.key?.let { decodePkgKey(it) } ?: ""] = v
                 }
                 onData(map)
             }
@@ -520,7 +639,7 @@ object FirebaseRepo {
             .addOnSuccessListener { s ->
                 val map = HashMap<String, Int>()
                 for (child in s.children) {
-                    map[child.key?.replace('_', '.') ?: ""] = child.getValue(Int::class.java) ?: 0
+                    map[child.key?.let { decodePkgKey(it) } ?: ""] = child.getValue(Int::class.java) ?: 0
                 }
                 onData(map)
             }
@@ -553,7 +672,12 @@ object FirebaseRepo {
         val l = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
                 onData(s.children.mapNotNull { c ->
-                    c.getValue(ChildRequest::class.java)?.also { if (it.id.isBlank()) it.id = c.key ?: "" }
+                    try {
+                        c.getValue(ChildRequest::class.java)?.also { if (it.id.isBlank()) it.id = c.key ?: "" }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "requests/$code: failed to parse, skipping: ${e.message}")
+                        null
+                    }
                 })
             }
             override fun onCancelled(e: DatabaseError) {
@@ -564,6 +688,24 @@ object FirebaseRepo {
         return l
     }
 
+    fun readPolicy(code: String, onData: (Policy?) -> Unit) {
+        if (code.isBlank()) { onData(null); return }
+        root(code).child("policy").get()
+            .addOnSuccessListener { s ->
+                val p = try {
+                    s.getValue(Policy::class.java)
+                } catch (e: Exception) {
+                    Log.e(TAG, "readPolicy/$code failed: ${e.message}")
+                    null
+                }
+                onData(p)
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, "readPolicy/$code error: ${e.message}")
+                onData(null)
+            }
+    }
+
     fun detachRequests(code: String, l: ValueEventListener) =
         root(code).child("requests").orderByChild("ts").limitToLast(30).removeEventListener(l)
 
@@ -572,6 +714,24 @@ object FirebaseRepo {
 
     fun detachTrack(code: String, date: String, l: ValueEventListener) =
         root(code).child("reports").child("track").child(date).removeEventListener(l)
+
+    fun detachChildInfo(code: String, l: ValueEventListener) =
+        root(code).removeEventListener(l)
+
+    fun detachInstalledApps(code: String, l: ValueEventListener) =
+        root(code).child("reports").child("apps").removeEventListener(l)
+
+    fun detachUsageToday(code: String, date: String, l: ValueEventListener) =
+        root(code).child("reports").child("usage").child(date).removeEventListener(l)
+
+    fun detachLocation(code: String, l: ValueEventListener) =
+        root(code).child("reports").child("location").child("latest").removeEventListener(l)
+
+    fun detachEvents(code: String, limit: Int = 100, l: ChildEventListener) =
+        root(code).child("events").limitToLast(limit).removeEventListener(l)
+
+    fun detachAlerts(code: String, l: ChildEventListener) =
+        root(code).child("alerts").removeEventListener(l)
 
     /**
      * Parent side: approve or deny. Two transactions, so tapping Approve twice
@@ -632,7 +792,14 @@ object FirebaseRepo {
         val ref = root(code).child("reports").child("track").child(date)
         val l = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
-                onData(s.children.mapNotNull { it.getValue(LocPoint::class.java) }.sortedBy { it.ts })
+                onData(s.children.mapNotNull { c ->
+                    try {
+                        c.getValue(LocPoint::class.java)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "track/$code/$date: failed to parse, skipping: ${e.message}")
+                        null
+                    }
+                }.sortedBy { it.ts })
             }
             override fun onCancelled(e: DatabaseError) {
                 Log.e(TAG, "DB Error [track/$code/$date]: ${e.message}")

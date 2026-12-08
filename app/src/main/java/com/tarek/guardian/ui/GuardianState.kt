@@ -3,9 +3,12 @@ package com.tarek.guardian.ui
 import com.tarek.guardian.L10n
 import com.tarek.guardian.data.ActivityEvent
 import com.tarek.guardian.data.Alert
+import com.tarek.guardian.data.CallRecord
 import com.tarek.guardian.data.ChildRequest
+import com.tarek.guardian.data.GeoZone
 import com.tarek.guardian.data.LocPoint
 import com.tarek.guardian.data.Policy
+import com.tarek.guardian.monitor.GeofenceEvaluator
 
 /**
  * The parent's live view of the child device, shared by all four tabs.
@@ -59,7 +62,9 @@ object GuardianState {
         /** Recent requests from the child (extra time, task rewards). */
         val requests: List<ChildRequest> = emptyList(),
         /** Today's movement track, oldest first. */
-        val track: List<LocPoint> = emptyList()
+        val track: List<LocPoint> = emptyList(),
+        /** Recent call log entries, newest first. */
+        val calls: List<CallRecord> = emptyList()
     ) {
         val isOnline: Boolean
             get() = lastSeen > 0L && System.currentTimeMillis() - lastSeen < 4 * 60_000L
@@ -68,6 +73,14 @@ object GuardianState {
             get() = if (lastSeen == 0L) -1 else (System.currentTimeMillis() - lastSeen) / 60_000
 
         val hasLocation: Boolean get() = lat != 0.0 || lng != 0.0
+
+        /** Safe zone containing the child's current location, if any. */
+        fun currentZone(): GeoZone? {
+            if (!hasLocation) return null
+            return policy.zones.firstOrNull { z ->
+                GeofenceEvaluator.distanceMeters(lat, lng, z.lat, z.lng) <= z.radiusM
+            }
+        }
     }
 
     @Volatile

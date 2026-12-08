@@ -16,8 +16,8 @@ android {
         // install over an existing copy and you end up testing the old build.
         // versionName is what the About screen prints — keep it in step so the
         // installed version is verifiable at a glance.
-        versionCode = 37
-        versionName = "5.8"
+        versionCode = 39
+        versionName = "6.0"
     }
 
     // One fixed signing key for every build. CI points FG_KEYSTORE at the key
@@ -79,7 +79,6 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging-ktx")
     implementation("com.google.firebase:firebase-analytics-ktx")
     implementation("com.google.firebase:firebase-auth-ktx")
-    implementation("com.google.firebase:firebase-storage-ktx")
 
     // E-Signature pad (requires Jitpack repo — see settings.gradle.kts)
     implementation("com.github.gcacace:signature-pad:1.3.1")
@@ -92,4 +91,11 @@ dependencies {
 
     // Plain JVM unit tests (DNS filter packet code).
     testImplementation("junit:junit:4.13.2")
+
+    // QR generation & Google Play Services zero-permission QR scanner
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+
+    // Embedded interactive OpenStreetMap (free, no API key)
+    implementation("org.osmdroid:osmdroid-android:6.1.18")
 }

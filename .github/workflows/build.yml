@@ -64,6 +64,9 @@ jobs:
             printf '%s' "$DEBUG_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fg.keystore"
             echo "FG_KEYSTORE=$RUNNER_TEMP/fg.keystore" >> "$GITHUB_ENV"
           fi
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 

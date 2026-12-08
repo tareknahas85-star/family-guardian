@@ -1,7 +1,7 @@
 package com.tarek.guardian.ui.tabs
 
-import com.tarek.guardian.L10n
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import com.tarek.guardian.L10n
 import com.tarek.guardian.R
 import com.tarek.guardian.alerts.AlertNotifier
 import com.tarek.guardian.data.ActivityEvent
@@ -16,23 +17,22 @@ import com.tarek.guardian.data.Alert
 import com.tarek.guardian.data.ChildRequest
 import com.tarek.guardian.databinding.FragmentDashboardBinding
 import com.tarek.guardian.ui.GuardianState
+import com.tarek.guardian.ui.map.GuardianMapHelper
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 /**
- * The one screen a parent actually looks at: where the child is, how long the
- * phone has been used, what happened today, and the controls.
- *
- * The old Kids tab was folded in here. It showed the device, its position and its
- * protection status — all of which belong next to the location card rather than
- * behind another tap.
+ * The parent's unified Home tab: live status, embedded map, smart controls,
+ * daily screen-time ring with 1-tap bonuses, pending requests, and today's highlights.
  */
 class DashboardFragment : TabBase() {
 
     private var _b: FragmentDashboardBinding? = null
     private val b get() = _b!!
+    private var lastMapLat = 0.0
+    private var lastMapLng = 0.0
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View {
         _b = FragmentDashboardBinding.inflate(i, c, false)
@@ -42,23 +42,32 @@ class DashboardFragment : TabBase() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        b.btnLock.setOnClickListener   { host?.sendCommand("LOCK_NOW", L10n.s(R.string.lock_sent)) }
-        b.btnUnlock.setOnClickListener { host?.sendCommand("UNLOCK", L10n.s(R.string.unlock_sent)) }
-        b.btnNetOff.setOnClickListener { host?.sendCommand("BLOCK_INTERNET", L10n.s(R.string.internet_paused)) }
-        b.btnNetOn.setOnClickListener  { host?.sendCommand("ALLOW_INTERNET", L10n.s(R.string.internet_resumed)) }
+        GuardianMapHelper.prepare(b.mapDashboard)
+
         b.btnFixNotif.setOnClickListener { host?.openNotificationSettings() }
         b.btnFixDoze.setOnClickListener { host?.requestNoDoze() }
         b.btnLocate.setOnClickListener { host?.sendCommand("LOCATE", L10n.s(R.string.locating_child)) }
         b.btnPair.setOnClickListener { host?.openPairingWindow() }
         b.btnMap.setOnClickListener { openMap() }
 
-        b.sliderNetTimer.addOnChangeListener { _, value, _ ->
-            b.tvNetTimerValue.text = fmt(value.toInt())
+        b.btnToggleLock.setOnClickListener {
+            val locked = GuardianState.snapshot.policy.locked
+            host?.setDeviceLocked(!locked)
         }
-        b.tvNetTimerValue.text = fmt(b.sliderNetTimer.value.toInt())
-        b.btnOpenNetTimer.setOnClickListener {
-            host?.openInternetTimer(b.sliderNetTimer.value.toInt())
+        b.btnToggleNet.setOnClickListener {
+            val p = GuardianState.snapshot.policy
+            val timerRunning = p.internetTimerUntil > System.currentTimeMillis()
+            val pausedNow = p.internetBlocked && !timerRunning
+            host?.setInternetPaused(!pausedNow)
         }
+
+        b.chipNet15.setOnClickListener { host?.openInternetTimer(15) }
+        b.chipNet30.setOnClickListener { host?.openInternetTimer(30) }
+        b.chipNet60.setOnClickListener { host?.openInternetTimer(60) }
+        b.chipNet120.setOnClickListener { host?.openInternetTimer(120) }
+
+        b.btnBonus15.setOnClickListener { host?.grantInstantBonus(15) }
+        b.btnBonus30.setOnClickListener { host?.grantInstantBonus(30) }
 
         b.btnTestNotif.setOnClickListener {
             val ctx = context ?: return@setOnClickListener
@@ -74,8 +83,7 @@ class DashboardFragment : TabBase() {
             )
             Toast.makeText(
                 ctx,
-                if (ok) L10n.s(R.string.test_sent)
-                else L10n.s(R.string.test_blocked),
+                if (ok) L10n.s(R.string.test_sent) else L10n.s(R.string.test_blocked),
                 Toast.LENGTH_LONG
             ).show()
             refreshNotifWarning()
@@ -84,14 +92,15 @@ class DashboardFragment : TabBase() {
 
     override fun onResume() {
         super.onResume()
+        b.mapDashboard.onResume()
         refreshNotifWarning()
     }
 
-    /**
-     * Two separate reasons alerts can fail to arrive, so check both: the
-     * permission, and whether Android is allowed to freeze our listener. The
-     * banner shows if either is a problem.
-     */
+    override fun onPause() {
+        b.mapDashboard.onPause()
+        super.onPause()
+    }
+
     private fun refreshNotifWarning() {
         val ctx = context ?: return
         val canPost = AlertNotifier.canPost(ctx)
@@ -104,29 +113,12 @@ class DashboardFragment : TabBase() {
 
     override fun render(s: GuardianState.Snapshot) {
         renderRequests(s)
-        renderLocation(s)
+        renderDeviceAndMap(s)
+        renderQuickControls(s)
         renderScreenTime(s)
-        renderDevice(s)
-        renderNetTimer(s)
         renderTodayFeed(s)
     }
 
-    /**
-     * Shows the countdown while a temporary-open window is running, so the
-     * parent isn't left guessing whether it's still active.
-     */
-    private fun renderNetTimer(s: GuardianState.Snapshot) {
-        val until = s.policy.internetTimerUntil
-        val now = System.currentTimeMillis()
-        b.tvNetTimerStatus.text = if (until > now) {
-            val remaining = ((until - now) / 60_000L).toInt().coerceAtLeast(1)
-            L10n.s(R.string.net_timer_running, fmt(remaining))
-        } else {
-            L10n.s(R.string.net_timer_idle)
-        }
-    }
-
-    /** Pending asks from the child, each with Approve / Deny. */
     private fun renderRequests(s: GuardianState.Snapshot) {
         val pending = s.requests.filter { it.status == ChildRequest.PENDING }.sortedByDescending { it.ts }
         b.cardRequests.visibility = if (pending.isEmpty()) View.GONE else View.VISIBLE
@@ -153,21 +145,99 @@ class DashboardFragment : TabBase() {
         }
     }
 
-    private fun renderLocation(s: GuardianState.Snapshot) {
-        b.tvLocation.text = when {
-            s.error != null  -> L10n.s(R.string.cannot_connect)
-            s.hasLocation    -> String.format(Locale.ENGLISH, "%.4f, %.4f", s.lat, s.lng)
-            s.lastSeen == 0L -> L10n.s(R.string.not_paired_yet)
-            else             -> L10n.s(R.string.no_location_yet)
+    private fun renderDeviceAndMap(s: GuardianState.Snapshot) {
+        val ctx = context
+        b.tvDevice.text = s.policy.childName.ifBlank {
+            s.model.ifBlank {
+                if (s.lastSeen == 0L) L10n.s(R.string.not_connected) else L10n.s(R.string.child_device)
+            }
         }
-        b.tvZoneState.text = s.error
-            ?: if (s.hasLocation) L10n.s(R.string.updated_ago, GuardianState.relativeTime(s.locationTs)) else ""
+        b.tvSeen.text = when {
+            s.error != null           -> s.error
+            s.lastSeen == 0L          -> L10n.s(R.string.enter_code_hint)
+            s.isOnline                -> L10n.s(R.string.online_now)
+            s.minutesSinceSeen < 60   -> L10n.p(R.plurals.last_seen_min, s.minutesSinceSeen.toInt())
+            s.minutesSinceSeen < 1440 -> L10n.p(R.plurals.last_seen_hour, (s.minutesSinceSeen / 60).toInt())
+            else                      -> L10n.p(R.plurals.offline_days, (s.minutesSinceSeen / 1440).toInt())
+        }
         b.tvConnection.text = if (s.isOnline) L10n.s(R.string.online) else L10n.s(R.string.offline)
         b.tvBattery.text = when {
             s.battery < 0 -> "—"
             s.charging    -> "${s.battery}% ⚡"
             else          -> "${s.battery}%"
         }
+
+        val zone = s.currentZone()
+        b.tvLocation.text = when {
+            s.error != null  -> L10n.s(R.string.cannot_connect)
+            zone != null     -> L10n.s(R.string.at_zone, zone.name)
+            s.hasLocation    -> String.format(Locale.ENGLISH, "%.4f, %.4f", s.lat, s.lng)
+            s.lastSeen == 0L -> L10n.s(R.string.not_paired_yet)
+            else             -> L10n.s(R.string.no_location_yet)
+        }
+        b.tvZoneState.text = s.error ?: if (s.hasLocation) {
+            val coords = String.format(Locale.ENGLISH, "%.4f, %.4f", s.lat, s.lng)
+            val ago = L10n.s(R.string.updated_ago, GuardianState.relativeTime(s.locationTs))
+            if (zone != null) "$coords  ·  $ago" else ago
+        } else ""
+
+        // Embedded OpenStreetMap
+        val moved = lastMapLat != s.lat || lastMapLng != s.lng
+        lastMapLat = s.lat
+        lastMapLng = s.lng
+        GuardianMapHelper.renderDashboardMap(b.mapDashboard, s, recenter = moved || s.lastSeen == 0L)
+
+        // Protection pill: concise green badge if all active, otherwise explicit missing lines.
+        val vpnActive = s.vpnReady || s.externalVpn
+        val missing = buildList {
+            if (!s.adminActive) add(L10n.s(R.string.dash_admin_bad))
+            if (!vpnActive) add(L10n.s(R.string.dash_vpn_bad))
+            if (!s.accessibilityActive) add(L10n.s(R.string.dash_acc_bad))
+        }
+        if (s.lastSeen == 0L) {
+            b.tvProtectionPill.text = ""
+            b.tvProtectionPill.visibility = View.GONE
+        } else {
+            b.tvProtectionPill.visibility = View.VISIBLE
+            if (missing.isEmpty()) {
+                b.tvProtectionPill.text = L10n.s(
+                    if (s.externalVpn) R.string.dash_vpn_external else R.string.dash_protection_ok
+                )
+                if (ctx != null) b.tvProtectionPill.setTextColor(ctx.getColor(R.color.secondary_dark))
+            } else {
+                b.tvProtectionPill.text = missing.joinToString("\n")
+                if (ctx != null) b.tvProtectionPill.setTextColor(ctx.getColor(R.color.error))
+            }
+        }
+
+        b.tvZonesSummary.text = if (s.policy.zones.isEmpty()) L10n.s(R.string.no_zones_set)
+        else L10n.p(R.plurals.zones_summary, s.policy.zones.size, s.policy.zones.size, s.policy.zones.joinToString(", ") { it.name })
+    }
+
+    private fun renderQuickControls(s: GuardianState.Snapshot) {
+        val ctx = context ?: return
+        val locked = s.policy.locked
+        b.tvLockState.text = L10n.s(if (locked) R.string.state_locked else R.string.state_unlocked)
+        b.btnToggleLock.text = L10n.s(if (locked) R.string.unlock else R.string.lock)
+        b.btnToggleLock.backgroundTintList = ColorStateList.valueOf(
+            ctx.getColor(if (locked) R.color.secondary else R.color.primary)
+        )
+
+        val now = System.currentTimeMillis()
+        val until = s.policy.internetTimerUntil
+        val timerActive = until > now
+        val paused = s.policy.internetBlocked && !timerActive
+
+        b.tvNetState.text = when {
+            timerActive -> {
+                val rem = ((until - now) / 60_000L).toInt().coerceAtLeast(1)
+                L10n.s(R.string.net_timer_running, fmt(rem))
+            }
+            paused -> L10n.s(R.string.state_net_off)
+            s.policy.filterWeb -> L10n.s(R.string.state_net_safe)
+            else -> L10n.s(R.string.state_net_on)
+        }
+        b.btnToggleNet.text = L10n.s(if (paused) R.string.resume else R.string.pause_internet)
     }
 
     private fun renderScreenTime(s: GuardianState.Snapshot) {
@@ -196,49 +266,6 @@ class DashboardFragment : TabBase() {
         }
     }
 
-    private fun renderDevice(s: GuardianState.Snapshot) {
-        b.tvDevice.text = s.model.ifBlank {
-            if (s.lastSeen == 0L) L10n.s(R.string.not_connected) else L10n.s(R.string.child_device)
-        }
-        b.tvSeen.text = when {
-            s.error != null           -> s.error
-            s.lastSeen == 0L          -> L10n.s(R.string.enter_code_hint)
-            s.isOnline                -> L10n.s(R.string.online_now)
-            s.minutesSinceSeen < 60   -> L10n.p(R.plurals.last_seen_min, s.minutesSinceSeen.toInt())
-            s.minutesSinceSeen < 1440 -> L10n.p(R.plurals.last_seen_hour, (s.minutesSinceSeen / 60).toInt())
-            else                      -> L10n.p(R.plurals.offline_days, (s.minutesSinceSeen / 1440).toInt())
-        }
-
-        // Reported by the child device itself (see MonitorService.cycle()) —
-        // this used to check PolicyManager on the *parent's own* phone, which
-        // is a different device and told the parent nothing true about the
-        // child's actual protection state.
-        val ctx2 = context
-        b.tvAdminStatus.text = L10n.s(if (s.adminActive) R.string.dash_admin_ok else R.string.dash_admin_bad)
-        b.tvVpnStatus.text = L10n.s(if (s.externalVpn) R.string.dash_vpn_external else if (s.vpnReady) R.string.dash_vpn_ok else R.string.dash_vpn_bad)
-        // App blocking, whole-device lock, time limits and schedules all run
-        // through the Accessibility Service — a separate OS grant from Device
-        // Admin/VPN above. Some phones (Huawei especially) silently turn this
-        // off on their own; this line is the only way to see that happened.
-        b.tvAccessibilityStatus.text = L10n.s(if (s.accessibilityActive) R.string.dash_acc_ok else R.string.dash_acc_bad)
-        if (ctx2 != null) {
-            b.tvAdminStatus.setTextColor(ctx2.getColor(if (s.adminActive) R.color.secondary_dark else R.color.error))
-            b.tvVpnStatus.setTextColor(ctx2.getColor(if (s.vpnReady || s.externalVpn) R.color.secondary_dark else R.color.error))
-            b.tvAccessibilityStatus.setTextColor(ctx2.getColor(if (s.accessibilityActive) R.color.secondary_dark else R.color.error))
-        }
-
-        b.tvZonesSummary.text = if (s.policy.zones.isEmpty()) L10n.s(R.string.no_zones_set)
-        else L10n.p(R.plurals.zones_summary, s.policy.zones.size, s.policy.zones.size, s.policy.zones.joinToString(", ") { it.name })
-    }
-
-    /**
-     * Today's events only, newest first.
-     *
-     * The parent asked for a list that clears each day: rather than deleting
-     * anything, this filters to events since local midnight, so at 00:00 the card
-     * is empty again and the underlying history is still there for the Live tab.
-     * Deleting would have thrown away the record.
-     */
     private fun renderTodayFeed(s: GuardianState.Snapshot) {
         val midnight = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
@@ -247,7 +274,6 @@ class DashboardFragment : TabBase() {
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 
-        // Alerts matter as much as events, so show both in one time-ordered list.
         val rows = ArrayList<Triple<Long, String, String>>()
         s.events.filter { it.ts >= midnight }.forEach {
             rows.add(Triple(it.ts, it.title.ifBlank { ActivityEvent.label(it.type) },
@@ -267,7 +293,7 @@ class DashboardFragment : TabBase() {
 
         val time = SimpleDateFormat("HH:mm", Locale.US)
         val inflater = LayoutInflater.from(context)
-        for ((ts, title, meta) in rows.take(30)) {
+        for ((ts, title, meta) in rows.take(8)) {
             val row = inflater.inflate(R.layout.item_event, hostView, false)
             row.findViewById<TextView>(R.id.tvIcon).text = "•"
             row.findViewById<TextView>(R.id.tvEventTitle).text = title
@@ -304,6 +330,7 @@ class DashboardFragment : TabBase() {
         else s.policy.limits.mapNotNull { it.split("=").getOrNull(1)?.toIntOrNull() }.maxOrNull() ?: 0
 
     override fun onDestroyView() {
+        _b?.mapDashboard?.onDetach()
         _b = null
         super.onDestroyView()
     }
