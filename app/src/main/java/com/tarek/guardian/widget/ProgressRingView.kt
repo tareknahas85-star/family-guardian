@@ -8,14 +8,11 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.tarek.guardian.R
+import com.tarek.guardian.ThemeManager
 
 /**
  * The screen-time ring from the Family Guardian design: a thick rounded track with the
  * used portion drawn over it, starting at twelve o'clock.
- *
- * The colour follows how close the child is to the limit — indigo while there is
- * plenty left, amber when it is close, red once it is over. That way a parent can
- * read the state from across the room without reading any numbers.
  */
 class ProgressRingView @JvmOverloads constructor(
     context: Context,
@@ -44,18 +41,17 @@ class ProgressRingView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeWidth = strokeWidthPx
         strokeCap = Paint.Cap.ROUND
-        color = ContextCompat.getColor(context, R.color.primary)
+        color = ThemeManager.primaryColor(context)
     }
 
     private val bounds = RectF()
 
     private fun updateColour() {
-        val c = when {
-            progress >= 1f   -> R.color.error
-            progress >= 0.8f -> R.color.tertiary
-            else             -> R.color.primary
+        arcPaint.color = when {
+            progress >= 1f   -> ContextCompat.getColor(context, R.color.error)
+            progress >= 0.8f -> ContextCompat.getColor(context, R.color.tertiary)
+            else             -> ThemeManager.primaryColor(context)
         }
-        arcPaint.color = ContextCompat.getColor(context, c)
     }
 
     override fun onDraw(canvas: Canvas) {

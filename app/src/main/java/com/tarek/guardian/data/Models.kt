@@ -139,8 +139,13 @@ data class Policy(
     /** Friendly name for this child shown in parent switcher and child screen. */
     var childName: String = "",
     /** Optional 4+ digit PIN required to open technical setup on the child phone. */
-    var parentPin: String = ""
-)
+    var parentPin: String = "",
+    /** Date string (yyyyMMdd) when daily limits & schedules are paused ("Free Day"). */
+    var pausedUntilDate: String = ""
+) {
+    fun isPausedToday(todayYmd: String): Boolean =
+        pausedUntilDate.isNotBlank() && pausedUntilDate == todayYmd
+}
 
 /** A job the child can mark as done to earn [minutes] of extra screen time. */
 @IgnoreExtraProperties

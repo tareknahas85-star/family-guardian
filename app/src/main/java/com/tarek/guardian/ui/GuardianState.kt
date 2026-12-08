@@ -64,7 +64,11 @@ object GuardianState {
         /** Today's movement track, oldest first. */
         val track: List<LocPoint> = emptyList(),
         /** Recent call log entries, newest first. */
-        val calls: List<CallRecord> = emptyList()
+        val calls: List<CallRecord> = emptyList(),
+        /** App version reported by the child phone, e.g. "6.1". */
+        val childAppVersion: String = "",
+        /** Non-null when GitHub Releases has a newer APK than this install. */
+        val availableUpdate: com.tarek.guardian.update.UpdateManager.ReleaseInfo? = null
     ) {
         val isOnline: Boolean
             get() = lastSeen > 0L && System.currentTimeMillis() - lastSeen < 4 * 60_000L

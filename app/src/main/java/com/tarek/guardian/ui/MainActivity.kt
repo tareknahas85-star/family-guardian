@@ -64,9 +64,12 @@ class MainActivity : AppCompatActivity() {
     ) { refreshHeader() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.tarek.guardian.ThemeManager.applyActivityOverlay(this)
         super.onCreate(savedInstanceState)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
+
+        com.tarek.guardian.update.UpdateManager.checkQuietlyForBanner(this)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -217,7 +220,11 @@ class MainActivity : AppCompatActivity() {
                 getString(R.string.qr_pair_title),
                 getString(R.string.pair_window_open, newCode),
                 prefix = "FG"
-            )
+            ) {
+                if (!isFinishing && !isDestroyed) {
+                    AgePresets.showPickerDialog(this, this, isOnboarding = true)
+                }
+            }
         }
     }
 
@@ -271,6 +278,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.tarek.guardian.update.UpdateManager.resumePendingInstall(this)
         if (::code.isInitialized) {
             refreshHeader()
             renderChildChips()
@@ -350,7 +358,7 @@ class MainActivity : AppCompatActivity() {
                 GuardianState.update { it.copy(error = getString(R.string.db_unreachable)) }
             }
 
-            childInfoL = FirebaseRepo.listenChildInfo(code) { model, lastSeen, _, battery, charging, adminActive, vpnReady, accessibilityActive, externalVpn ->
+            childInfoL = FirebaseRepo.listenChildInfo(code) { model, lastSeen, _, battery, charging, adminActive, vpnReady, accessibilityActive, externalVpn, appVersion ->
                 if (model.isNotBlank() && Prefs.getChildLabel(this, code).isNullOrBlank()) {
                     Prefs.setChildLabel(this, code, model)
                     renderChildChips()
@@ -360,7 +368,7 @@ class MainActivity : AppCompatActivity() {
                         model = model, lastSeen = lastSeen,
                         battery = battery, charging = charging,
                         adminActive = adminActive, vpnReady = vpnReady, externalVpn = externalVpn,
-                        accessibilityActive = accessibilityActive, error = null
+                        accessibilityActive = accessibilityActive, childAppVersion = appVersion, error = null
                     )
                 }
             }
@@ -448,6 +456,17 @@ class MainActivity : AppCompatActivity() {
             if (paused) "BLOCK_INTERNET" else "ALLOW_INTERNET",
             getString(if (paused) R.string.internet_paused else R.string.internet_resumed)
         )
+    }
+
+    fun setPausedToday(paused: Boolean) {
+        if (!::code.isInitialized) return
+        val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        savePolicy { it.pausedUntilDate = if (paused) today else "" }
+        Toast.makeText(
+            this,
+            getString(if (paused) R.string.pause_today_on_toast else R.string.pause_today_off_toast),
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     fun decideRequest(id: String, approve: Boolean) {

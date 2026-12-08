@@ -21,6 +21,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -30,10 +31,12 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
+import com.tarek.guardian.BuildConfig
 import com.tarek.guardian.L10n
 import com.tarek.guardian.LocaleManager
 import com.tarek.guardian.Prefs
 import com.tarek.guardian.R
+import com.tarek.guardian.ThemeManager
 import com.tarek.guardian.alerts.AlertNotifier
 import com.tarek.guardian.calls.NumberUtils
 import com.tarek.guardian.data.CallMode
@@ -44,7 +47,9 @@ import com.tarek.guardian.data.RewardTask
 import com.tarek.guardian.data.ScheduleRule
 import com.tarek.guardian.databinding.FragmentSettingsTabBinding
 import com.tarek.guardian.monitor.ScheduleEvaluator
+import com.tarek.guardian.ui.AgePresets
 import com.tarek.guardian.ui.GuardianState
+import com.tarek.guardian.update.UpdateManager
 import java.util.Calendar
 
 /**
@@ -100,6 +105,7 @@ class SettingsTabFragment : TabBase() {
         b.cardSetWeb.setOnClickListener { openWebAndControlsSheet() }
         b.cardSetRewards.setOnClickListener { openRewardsSheet() }
         b.cardSetFamily.setOnClickListener { openFamilySheet() }
+        b.cardSetAppearance.setOnClickListener { openAppearanceAndUpdatesSheet() }
     }
 
     override fun render(s: GuardianState.Snapshot) {
@@ -135,6 +141,15 @@ class SettingsTabFragment : TabBase() {
             else -> L10n.s(R.string.lang_system)
         }
         b.tvSumFamily.text = "$childLabel  ·  $langLabel"
+
+        val palLabel = when (ThemeManager.getPalette(requireContext())) {
+            ThemeManager.PALETTE_NAVY -> L10n.s(R.string.pal_navy)
+            ThemeManager.PALETTE_VIOLET -> L10n.s(R.string.pal_violet)
+            ThemeManager.PALETTE_FOREST -> L10n.s(R.string.pal_forest)
+            else -> L10n.s(R.string.pal_royal)
+        }
+        val updSuffix = if (s.availableUpdate != null) "  ·  ⬆ v${s.availableUpdate.versionName}" else ""
+        b.tvSumAppearance.text = "$palLabel  ·  v${BuildConfig.VERSION_NAME}$updSuffix"
 
         activeSheetRefresh?.invoke()
     }
@@ -183,7 +198,11 @@ class SettingsTabFragment : TabBase() {
             showCustomRuleDialog()
         }
 
-        body.addView(tvLimit)
+        val btnPresets = styledBtn(ctx, L10n.s(R.string.preset_age_open_btn), outline = true) {
+            AgePresets.showPickerDialog(ctx, host, isOnboarding = false)
+        }
+        body.addView(btnPresets)
+        body.addView(tvLimit, topMarginLp(10))
         body.addView(slider)
         body.addView(swLockLimit)
         body.addView(rulesHeader)
@@ -885,6 +904,98 @@ class SettingsTabFragment : TabBase() {
         dlg.show()
     }
 
+    // ── Sheet 7: Appearance, Dark Mode & GitHub Updates ──────────────────────
+
+    private fun openAppearanceAndUpdatesSheet() {
+        val ctx = context ?: return
+        val (dlg, body) = makeSheet(ctx, L10n.s(R.string.set_card_appearance))
+
+        val lblPalette = sectionLabel(ctx, L10n.s(R.string.theme_palette_label))
+        val cgPalette = ChipGroup(ctx).apply { isSingleSelection = true; isSelectionRequired = true }
+        val currentPal = ThemeManager.getPalette(ctx)
+        listOf(
+            ThemeManager.PALETTE_ROYAL to R.string.pal_royal,
+            ThemeManager.PALETTE_NAVY to R.string.pal_navy,
+            ThemeManager.PALETTE_VIOLET to R.string.pal_violet,
+            ThemeManager.PALETTE_FOREST to R.string.pal_forest
+        ).forEach { (key, strRes) ->
+            cgPalette.addView(Chip(ctx).apply {
+                text = L10n.s(strRes)
+                isCheckable = true
+                isChecked = currentPal == key
+                setOnClickListener {
+                    if (ThemeManager.getPalette(ctx) != key) {
+                        ThemeManager.setPalette(ctx, key)
+                        dlg.dismiss()
+                        activity?.recreate()
+                    }
+                }
+            })
+        }
+
+        val lblNight = sectionLabel(ctx, L10n.s(R.string.dark_mode_label))
+        val cgNight = ChipGroup(ctx).apply { isSingleSelection = true; isSelectionRequired = true }
+        val currentNight = ThemeManager.getNightMode(ctx)
+        listOf(
+            ThemeManager.NIGHT_SYSTEM to R.string.night_system,
+            ThemeManager.NIGHT_LIGHT to R.string.night_light,
+            ThemeManager.NIGHT_DARK to R.string.night_dark
+        ).forEach { (key, strRes) ->
+            cgNight.addView(Chip(ctx).apply {
+                text = L10n.s(strRes)
+                isCheckable = true
+                isChecked = currentNight == key
+                setOnClickListener {
+                    if (ThemeManager.getNightMode(ctx) != key) {
+                        dlg.dismiss()
+                        ThemeManager.setNightMode(ctx, key)
+                    }
+                }
+            })
+        }
+
+        val lblUpdates = sectionLabel(ctx, L10n.s(R.string.updates_section_title))
+        val tvVers = captionView(ctx, "")
+        val btnCheckUpdate = styledBtn(ctx, L10n.s(R.string.check_updates_btn), outline = false) {
+            val act = activity as? AppCompatActivity ?: return@styledBtn
+            dlg.dismiss()
+            UpdateManager.checkAndPrompt(act, manual = true)
+        }
+        val btnUpdateChild = styledBtn(ctx, L10n.s(R.string.update_child_remote_btn), outline = true) {
+            AlertDialog.Builder(ctx)
+                .setTitle(R.string.update_child_remote_btn)
+                .setMessage(R.string.update_child_remote_confirm)
+                .setPositiveButton(R.string.send) { _, _ ->
+                    host?.sendCommand("UPDATE_APP", L10n.s(R.string.child_update_sent))
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+        val btnAbout = styledBtn(ctx, L10n.s(R.string.about), outline = true) {
+            dlg.dismiss()
+            host?.openAbout()
+        }
+
+        body.addView(lblPalette)
+        body.addView(cgPalette)
+        body.addView(lblNight)
+        body.addView(cgNight)
+        body.addView(lblUpdates)
+        body.addView(tvVers)
+        body.addView(btnCheckUpdate, topMarginLp(6))
+        body.addView(btnUpdateChild, topMarginLp(8))
+        body.addView(btnAbout, topMarginLp(8))
+
+        val refresh = {
+            val s = GuardianState.snapshot
+            val childVer = s.childAppVersion.ifBlank { "—" }
+            tvVers.text = L10n.s(R.string.versions_summary, BuildConfig.VERSION_NAME, childVer)
+        }
+        activeSheetRefresh = refresh
+        refresh()
+        dlg.show()
+    }
+
     // ── Sheet & View Builders ────────────────────────────────────────────────
 
     private fun makeSheet(ctx: Context, title: String): Pair<BottomSheetDialog, LinearLayout> {
@@ -898,7 +1009,7 @@ class SettingsTabFragment : TabBase() {
             text = title
             textSize = 18f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(ctx.getColor(R.color.primary))
+            setTextColor(ThemeManager.primaryColor(ctx))
             setPadding(0, 0, 0, dp(ctx, 10))
         })
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -912,7 +1023,7 @@ class SettingsTabFragment : TabBase() {
         this.text = text
         textSize = 12f
         setTypeface(null, android.graphics.Typeface.BOLD)
-        setTextColor(ctx.getColor(R.color.primary))
+        setTextColor(ThemeManager.primaryColor(ctx))
         setPadding(0, dp(ctx, 14), 0, dp(ctx, 4))
     }
 

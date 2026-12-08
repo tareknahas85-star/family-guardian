@@ -39,6 +39,7 @@ class AboutActivity : AppCompatActivity() {
     private lateinit var b: ActivityAboutBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.tarek.guardian.ThemeManager.applyActivityOverlay(this)
         super.onCreate(savedInstanceState)
         b = ActivityAboutBinding.inflate(layoutInflater)
         setContentView(b.root)
@@ -50,10 +51,12 @@ class AboutActivity : AppCompatActivity() {
         b.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         // ── User info from Firebase Auth ──────────────────────────────────────
-        val user = FirebaseAuth.getInstance().currentUser
-        b.tvDisplayName.text = user?.displayName?.takeIf { it.isNotBlank() } ?: getString(R.string.parent)
-        val email = user?.email?.takeIf { it.isNotBlank() }
-        b.tvRole.text = getString(R.string.role_parent_suffix, email ?: "Tarek Nahas")
+        b.tvDisplayName.text = getString(R.string.app_name)
+        b.tvRole.text = getString(R.string.about_developed_by)
+        b.signaturePad.setPenColor(com.tarek.guardian.ThemeManager.primaryColor(this))
+        b.btnCheckUpdatesAbout.setOnClickListener {
+            com.tarek.guardian.update.UpdateManager.checkAndPrompt(this, manual = true)
+        }
 
         // ── App version ───────────────────────────────────────────────────────
         b.tvVersion.text = "v${BuildConfig.VERSION_NAME}"
@@ -99,6 +102,11 @@ class AboutActivity : AppCompatActivity() {
 
         // ── Contact rows ──────────────────────────────────────────────────────
         b.rowLinkedIn.setOnClickListener { openUrl(LINKEDIN_URL) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        com.tarek.guardian.update.UpdateManager.resumePendingInstall(this)
     }
 
     // ── Display modes ─────────────────────────────────────────────────────────

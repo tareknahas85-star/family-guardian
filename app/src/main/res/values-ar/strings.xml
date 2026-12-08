@@ -603,4 +603,74 @@
     <string name="parent_pin_hint">4 أرقام أو أكتر (اتركه فاضي للإلغاء)</string>
     <string name="save_parent_pin">احفظ الـ PIN</string>
     <string name="pin_too_short">اكتب 4 أرقام عالأقل أو اتركه فاضي لتلغيه</string>
+
+    <!-- v6.1 Updater, Themes & Family Features -->
+    <string name="about_developed_by">تطوير: طارق نحاس (Tarek Nahas)</string>
+    <string name="check_updates_btn">🔄 فحص التحديثات من GitHub</string>
+    <string name="update_checking">عم نشيّك على التحديثات من GitHub…</string>
+    <string name="update_check_failed">ما قدرنا نتصل بـ GitHub. تأكد من الإنترنت.</string>
+    <string name="update_up_to_date_title">محدّث لآخر إصدار</string>
+    <string name="update_up_to_date_body">عندك أحدث نسخة حالياً (v%1$s).</string>
+    <string name="update_available_title">يتوفر تحديث جديد</string>
+    <string name="update_available_body">النسخة v%1$s جاهزة على GitHub (المثبتة حالياً: v%2$s). بتتثبت فوق القديمة بدون ما يروح الربط.</string>
+    <string name="update_now_btn">حدّث هلأ</string>
+    <string name="later">بعدين</string>
+    <string name="update_downloading_title">عم يتحمّل التحديث</string>
+    <string name="update_downloading">جاري تحميل التطبيق… %1$d%%</string>
+    <string name="update_download_failed">فشل تحميل التحديث أو التحقق منه. جرّب مرة تانية.</string>
+    <string name="update_perm_title">السماح بتحديث التطبيق</string>
+    <string name="update_perm_body">فعّل خيار \"السماح من هذا المصدر\" ليقدر التطبيق يثبّت التحديث مباشرة من GitHub.</string>
+    <string name="update_perm_btn">فتح الإذن</string>
+    <string name="update_tap_install_child">اضغط لتثبيت تحديث حارس العائلة v%1$s</string>
+    <string name="update_banner_title">التحديث v%1$s متوفر على GitHub</string>
+    <string name="update_banner_sub">ثبّته بضغطة وحدة بدون ما يضيع الربط أو الإعدادات.</string>
+    <string name="update_child_remote_btn">📲 تحديث جهاز الولد عن بُعد</string>
+    <string name="update_child_remote_confirm">نطلب من جهاز الولد ينزّل أحدث نسخة من GitHub؟ (بيتثبت بصمت تلقائياً إذا Device Owner مفعّل.)</string>
+    <string name="child_update_sent">انبعت أمر التحديث لجهاز الولد</string>
+    <string name="versions_summary">الأهل: v%1$s  ·  الولد: %2$s</string>
+    <string name="updates_section_title">تحديثات GitHub</string>
+
+    <string name="set_card_appearance">الألوان والوضع الليلي والتحديث</string>
+    <string name="theme_palette_label">لون الثيم</string>
+    <string name="pal_royal">الأزرق الملكي</string>
+    <string name="pal_navy">الكحلي السماوي</string>
+    <string name="pal_violet">البنفسجي الحديث</string>
+    <string name="pal_forest">الأخضر الغابي</string>
+    <string name="dark_mode_label">وضع الشاشة</string>
+    <string name="night_system">حسب الجهاز</string>
+    <string name="night_light">نهاري</string>
+    <string name="night_dark">ليلي</string>
+
+    <string name="ring_phone_btn">🔔 رنين موبايل الولد</string>
+    <string name="ring_sent">عم يرنّ موبايل الولد بأعلى صوت…</string>
+    <string name="ring_notif_title">البحث عن الموبايل</string>
+    <string name="ring_notif_body">الأهل شغلوا الرنين العالي. اضغط لإيقافه.</string>
+    <string name="ring_stop_btn">إيقاف الرنين</string>
+
+    <string name="pause_today_start">إجازة اليوم</string>
+    <string name="pause_today_stop">رجّع الحدود</string>
+    <string name="pause_today_active">🎉 إجازة اليوم شغّالة — الحدود موقوفة لليوم</string>
+    <string name="pause_today_inactive">📅 حدود الوقت والجداول شغّالة اليوم</string>
+    <string name="pause_today_on_toast">تفعّلت إجازة اليوم — الحدود موقوفة لليوم بس</string>
+    <string name="pause_today_off_toast">رجعت حدود الوقت والجداول تشتغل</string>
+    <string name="child_free_day">🎉 اليوم يوم إجازة — وقت مفتوح من أهلك!</string>
+
+    <string name="preset_age_open_btn">⚡ قوالب الأعمار الجاهزة (ضغطة زر)</string>
+    <string name="preset_age_title">اختار قالب حسب عمر الولد</string>
+    <string name="preset_age_onboard_title">بدك نضبط قوانين جاهزة حسب عمر ولدك؟</string>
+    <string name="preset_age_6_9">6–9 سنوات (ساعتين · نوم 20:30 · تصفح آمن)</string>
+    <string name="preset_age_10_13">10–13 سنة (3 ساعات · دراسة ونوم · تصفح آمن)</string>
+    <string name="preset_age_14_17">14–17 سنة (4 ساعات · قطع نت 23:00 · تصفح آمن)</string>
+    <string name="preset_age_applied">تطبّقت إعدادات العمر الجاهزة</string>
+    <string name="skip">تخطي</string>
+
+    <string name="wizard_title">معالج الإعداد</string>
+    <string name="wizard_next_btn">الخطوة التالية</string>
+    <string name="wizard_progress_title">تقدّم الإعداد (%1$d/%2$d)</string>
+    <string name="wizard_next_step">التالي: %1$s</string>
+    <string name="wiz_step_usage">إذن إحصائيات الاستخدام</string>
+    <string name="wiz_step_guard">حماية التطبيقات والظهور فوقها</string>
+    <string name="wiz_step_net_admin">مسؤول الجهاز وفلتر الإنترنت</string>
+    <string name="wiz_step_location">إذن الموقع والمكالمات والتنبيهات</string>
+    <string name="wiz_step_pair">مسح رمز QR من جهاز الأهل</string>
 </resources>

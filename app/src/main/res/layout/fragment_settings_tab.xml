@@ -277,7 +277,7 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- 6. Family, Devices, PIN, Language, & About -->
+        <!-- 6. Family, Devices, PIN & Language -->
         <androidx.cardview.widget.CardView
             android:id="@+id/cardSetFamily"
             style="@style/Card.Guardian"
@@ -315,6 +315,59 @@
 
                     <TextView
                         android:id="@+id/tvSumFamily"
+                        style="@style/Text.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="2dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="›"
+                    android:textSize="22sp"
+                    android:textColor="@color/on_surface_variant" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- 7. Appearance, Dark Mode & GitHub Updates -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/cardSetAppearance"
+            style="@style/Card.Guardian"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:foreground="?attr/selectableItemBackground">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_pill_emerald"
+                    android:gravity="center"
+                    android:text="🎨"
+                    android:textSize="20sp" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginStart="14dp">
+
+                    <TextView
+                        style="@style/Text.Title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/set_card_appearance" />
+
+                    <TextView
+                        android:id="@+id/tvSumAppearance"
                         style="@style/Text.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

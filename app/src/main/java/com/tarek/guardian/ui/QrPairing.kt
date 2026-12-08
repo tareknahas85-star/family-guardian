@@ -37,13 +37,13 @@ object QrPairing {
             else -> s
         }
         val clean = s.trim().uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }
-        return clean.takeIf { it.length in 4..12 }
+        return clean.takeIf { it.length in 4..16 }
     }
 
     fun generateQrBitmap(payload: String, sizePx: Int = 640): Bitmap {
         val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, sizePx, sizePx)
         val pixels = IntArray(sizePx * sizePx)
-        val dark = Color.parseColor("#0D2B26")
+        val dark = Color.parseColor("#0F172A")
         val light = Color.WHITE
         for (y in 0 until sizePx) {
             val rowOffset = y * sizePx
@@ -59,7 +59,8 @@ object QrPairing {
         code: String,
         title: String,
         message: String,
-        prefix: String = "FG"
+        prefix: String = "FG",
+        onDismiss: (() -> Unit)? = null
     ) {
         val bmp = runCatching { generateQrBitmap("$prefix:$code") }.getOrNull()
         val pad = (16 * ctx.resources.displayMetrics.density).toInt()
@@ -87,7 +88,7 @@ object QrPairing {
             text = code.toCharArray().joinToString(" ")
             textSize = 22f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(ctx.getColor(R.color.primary))
+            setTextColor(com.tarek.guardian.ThemeManager.primaryColor(ctx))
             gravity = Gravity.CENTER
             setPadding(0, pad / 2, 0, 0)
         })
@@ -101,6 +102,7 @@ object QrPairing {
                 Toast.makeText(ctx, L10n.s(R.string.code_copied, code), Toast.LENGTH_SHORT).show()
             }
             .setPositiveButton(android.R.string.ok, null)
+            .setOnDismissListener { onDismiss?.invoke() }
             .show()
     }
 

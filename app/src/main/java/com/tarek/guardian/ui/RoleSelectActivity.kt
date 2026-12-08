@@ -9,6 +9,7 @@ import com.tarek.guardian.databinding.ActivityRoleSelectBinding
 
 class RoleSelectActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.tarek.guardian.ThemeManager.applyActivityOverlay(this)
         super.onCreate(savedInstanceState)
 
         // Role is chosen once. On the child device it can never be switched back.

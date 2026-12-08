@@ -47,6 +47,7 @@ class ChildSetupActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.tarek.guardian.ThemeManager.applyActivityOverlay(this)
         super.onCreate(savedInstanceState)
         b = ActivityChildSetupBinding.inflate(layoutInflater)
         setContentView(b.root)
@@ -131,6 +132,9 @@ class ChildSetupActivity : AppCompatActivity() {
                 ).show()
             }
         }
+        b.btnChildCheckUpdates.setOnClickListener {
+            com.tarek.guardian.update.UpdateManager.checkAndPrompt(this, manual = true)
+        }
 
         b.btnSos.setOnClickListener { confirmSos() }
     }
@@ -142,6 +146,7 @@ class ChildSetupActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.tarek.guardian.update.UpdateManager.resumePendingInstall(this)
         requestsPanel.attach()
         b.tvCallScreeningStatus.text = getString(R.string.call_filtering_status, CallScreeningRole.statusText(this))
         b.tvProtectionStatus.text = protectionSummary()
@@ -220,18 +225,21 @@ class ChildSetupActivity : AppCompatActivity() {
         hasUsageAccess() && AppBlockService.isEnabled(this) && policyMgr.isAdminActive && vpnGranted()
 
     private fun renderGrantStatus() {
+        val okColor = com.tarek.guardian.ThemeManager.secondaryColor(this)
+        val errColor = getColor(R.color.error)
+
         val adminOk = policyMgr.isAdminActive
         b.tvAdminStatus.text = getString(if (adminOk) R.string.child_admin_ok else R.string.child_admin_bad)
-        b.tvAdminStatus.setTextColor(getColor(if (adminOk) R.color.secondary_dark else R.color.error))
+        b.tvAdminStatus.setTextColor(if (adminOk) okColor else errColor)
 
         val extVpn = FilterVpnService.allowExternalVpn && com.tarek.guardian.vpn.VpnState.otherVpnActive(this)
         val vpnOk = extVpn || VpnService.prepare(this) == null
         b.tvVpnStatus.text = getString(if (extVpn) R.string.dash_vpn_external else if (vpnOk) R.string.child_vpn_ok else R.string.child_vpn_bad)
-        b.tvVpnStatus.setTextColor(getColor(if (vpnOk) R.color.secondary_dark else R.color.error))
+        b.tvVpnStatus.setTextColor(if (vpnOk) okColor else errColor)
 
         val accOk = AppBlockService.isEnabled(this)
         b.tvAccessibilityStatus.text = getString(if (accOk) R.string.child_acc_ok else R.string.child_acc_bad)
-        b.tvAccessibilityStatus.setTextColor(getColor(if (accOk) R.color.secondary_dark else R.color.error))
+        b.tvAccessibilityStatus.setTextColor(if (accOk) okColor else errColor)
 
         val usageOk = hasUsageAccess()
         val overlayOk = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
@@ -249,6 +257,8 @@ class ChildSetupActivity : AppCompatActivity() {
         applySetupVisibility()
 
         val paired = !Prefs.getPairCode(this).isNullOrBlank()
+        renderWizard(paired, usageOk, accOk, overlayOk, adminOk, vpnOk, runtimeOk)
+
         val missing = buildList {
             if (!usageOk) add(getString(R.string.perm_short_usage))
             if (!accOk) add(getString(R.string.perm_short_acc))
@@ -260,6 +270,44 @@ class ChildSetupActivity : AppCompatActivity() {
             b.tvMissingPermText.text = missing.joinToString(" · ")
         } else {
             b.cardChildMissingPerm.visibility = View.GONE
+        }
+    }
+
+    private fun renderWizard(
+        paired: Boolean,
+        usageOk: Boolean,
+        accOk: Boolean,
+        overlayOk: Boolean,
+        adminOk: Boolean,
+        vpnOk: Boolean,
+        runtimeOk: Boolean
+    ) {
+        val steps = listOf(
+            Triple(usageOk, getString(R.string.wiz_step_usage), { b.btnPermUsage.performClick(); Unit }),
+            Triple(accOk && overlayOk, getString(R.string.wiz_step_guard), {
+                if (!accOk) b.btnPermAccessibility.performClick() else b.btnPermOverlay.performClick()
+                Unit
+            }),
+            Triple(adminOk && vpnOk, getString(R.string.wiz_step_net_admin), {
+                if (!adminOk) b.btnPermAdmin.performClick() else b.btnStartVpn.performClick()
+                Unit
+            }),
+            Triple(runtimeOk, getString(R.string.wiz_step_location), { b.btnPermLocation.performClick(); Unit }),
+            Triple(paired, getString(R.string.wiz_step_pair), { b.btnScanQr.performClick(); Unit })
+        )
+        val doneCount = steps.count { it.first }
+        b.tvWizardTitle.text = getString(R.string.wizard_progress_title, doneCount, steps.size)
+        b.tvWizardSteps.text = steps.mapIndexed { idx, (ok, label, _) ->
+            val icon = if (ok) "✓" else "${idx + 1}."
+            "$icon $label"
+        }.joinToString("\n")
+        val next = steps.firstOrNull { !it.first }
+        if (next == null) {
+            b.btnWizardNext.visibility = View.GONE
+        } else {
+            b.btnWizardNext.visibility = View.VISIBLE
+            b.btnWizardNext.text = getString(R.string.wizard_next_step, next.second)
+            b.btnWizardNext.setOnClickListener { next.third() }
         }
     }
 

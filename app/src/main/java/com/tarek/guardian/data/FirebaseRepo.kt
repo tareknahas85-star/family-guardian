@@ -129,7 +129,7 @@ object FirebaseRepo {
     private const val CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     private const val CREATE_ATTEMPTS = 5
 
-    private fun randomCode() = (1..6).map { CODE_CHARS.random() }.joinToString("")
+    private fun randomCode() = (1..8).map { CODE_CHARS.random() }.joinToString("")
 
     /**
      * Parent-side: creates a fresh code that this device owns, in ONE atomic
@@ -411,7 +411,7 @@ object FirebaseRepo {
      * Deletes all but the newest [keep] events. Called occasionally by the child;
      * without it the feed would grow without bound on a free database.
      */
-    fun trimEvents(code: String, keep: Int = 300) {
+    fun trimEvents(code: String, keep: Int = 150) {
         if (code.isBlank()) return
         root(code).child("events").orderByChild("ts").limitToLast(keep).get()
             .addOnSuccessListener { newest ->
@@ -474,7 +474,7 @@ object FirebaseRepo {
     fun detachCalls(code: String, limit: Int = 50, l: ValueEventListener) =
         root(code).child("reports").child("calls").limitToLast(limit).removeEventListener(l)
 
-    fun trimCalls(code: String, keep: Int = 200) {
+    fun trimCalls(code: String, keep: Int = 100) {
         if (code.isBlank()) return
         val ref = root(code).child("reports").child("calls")
         ref.orderByKey().limitToLast(keep).get()
@@ -499,12 +499,14 @@ object FirebaseRepo {
     fun setChildInfo(
         code: String, model: String, batteryPct: Int = -1, charging: Boolean = false,
         adminActive: Boolean? = null, vpnReady: Boolean? = null, accessibilityActive: Boolean? = null,
-        externalVpn: Boolean? = null
+        externalVpn: Boolean? = null,
+        appVersion: String = com.tarek.guardian.BuildConfig.VERSION_NAME
     ) {
         val m = HashMap<String, Any>()
         m["model"] = model
         m["role"] = "child"
         m["lastSeen"] = System.currentTimeMillis()
+        if (appVersion.isNotBlank()) m["appVersion"] = appVersion
         if (batteryPct in 0..100) {
             m["battery"] = batteryPct
             m["charging"] = charging
@@ -558,7 +560,7 @@ object FirebaseRepo {
         code: String,
         onData: (model: String, lastSeen: Long, internetBlocked: Boolean,
                  battery: Int, charging: Boolean, adminActive: Boolean, vpnReady: Boolean,
-                 accessibilityActive: Boolean, externalVpn: Boolean) -> Unit
+                 accessibilityActive: Boolean, externalVpn: Boolean, appVersion: String) -> Unit
     ): ValueEventListener {
         val ref = root(code)
         val l = object : ValueEventListener {
@@ -573,12 +575,13 @@ object FirebaseRepo {
                     info.child("adminActive").getValue(Boolean::class.java) ?: false,
                     info.child("vpnReady").getValue(Boolean::class.java) ?: false,
                     info.child("accessibilityActive").getValue(Boolean::class.java) ?: false,
-                    info.child("externalVpn").getValue(Boolean::class.java) ?: false
+                    info.child("externalVpn").getValue(Boolean::class.java) ?: false,
+                    info.child("appVersion").getValue(String::class.java) ?: ""
                 )
             }
             override fun onCancelled(e: DatabaseError) {
                 Log.e(TAG, "DB Error [info/$code]: ${e.message}")
-                onData("", 0L, false, -1, false, false, false, false, false)
+                onData("", 0L, false, -1, false, false, false, false, false, "")
             }
         }
         ref.addValueEventListener(l)
@@ -817,5 +820,25 @@ object FirebaseRepo {
         ref.orderByKey().endAt(cutoff).get().addOnSuccessListener { s ->
             s.children.forEach { it.ref.removeValue() }
         }
+    }
+
+    /** Caps alerts history and old daily usage buckets so Spark free storage stays tiny. */
+    fun trimAlertsAndUsage(code: String, keepAlerts: Int = 40, keepUsageDays: Int = 14) {
+        if (code.isBlank()) return
+        val alertsRef = root(code).child("alerts")
+        alertsRef.orderByKey().limitToLast(keepAlerts).get().addOnSuccessListener { newest ->
+            val keepIds = newest.children.mapNotNull { it.key }.toSet()
+            alertsRef.get().addOnSuccessListener { all ->
+                val doomed = all.children.mapNotNull { it.key }.filter { it !in keepIds }
+                if (doomed.isNotEmpty()) {
+                    val patch: Map<String, Any?> = doomed.associateWith { null }
+                    alertsRef.updateChildren(patch)
+                }
+            }
+        }
+        val cal = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, -keepUsageDays) }
+        val cutoff = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(cal.time)
+        root(code).child("reports").child("usage").orderByKey().endAt(cutoff).get()
+            .addOnSuccessListener { s -> s.children.forEach { it.ref.removeValue() } }
     }
 }

@@ -533,4 +533,74 @@
     <string name="parent_pin_hint">4+ digits (leave empty to disable)</string>
     <string name="save_parent_pin">Save PIN</string>
     <string name="pin_too_short">Enter at least 4 digits, or leave empty to disable</string>
+
+    <!-- v6.1 Updater, Themes & Family Features -->
+    <string name="about_developed_by">Developed by Tarek Nahas</string>
+    <string name="check_updates_btn">🔄 Check GitHub for updates</string>
+    <string name="update_checking">Checking GitHub Releases…</string>
+    <string name="update_check_failed">Could not reach GitHub. Check your internet connection.</string>
+    <string name="update_up_to_date_title">Up to date</string>
+    <string name="update_up_to_date_body">You are running the latest version (v%1$s).</string>
+    <string name="update_available_title">New update available</string>
+    <string name="update_available_body">Version v%1$s is ready on GitHub (installed: v%2$s). Update in place without losing pairing.</string>
+    <string name="update_now_btn">Update now</string>
+    <string name="later">Later</string>
+    <string name="update_downloading_title">Downloading update</string>
+    <string name="update_downloading">Downloading APK… %1$d%%</string>
+    <string name="update_download_failed">Update download or verification failed. Try again later.</string>
+    <string name="update_perm_title">Allow app updates</string>
+    <string name="update_perm_body">Please enable "Allow from this source" so Family Guardian can install updates directly from GitHub.</string>
+    <string name="update_perm_btn">Open permission</string>
+    <string name="update_tap_install_child">Tap to install Family Guardian v%1$s</string>
+    <string name="update_banner_title">Update v%1$s available on GitHub</string>
+    <string name="update_banner_sub">Install directly without losing pairing or settings.</string>
+    <string name="update_child_remote_btn">📲 Update child app remotely</string>
+    <string name="update_child_remote_confirm">Ask the child\'s phone to download the latest APK from GitHub? (Installs silently if Device Owner is active.)</string>
+    <string name="child_update_sent">Update command sent to child device</string>
+    <string name="versions_summary">Parent: v%1$s  ·  Child: %2$s</string>
+    <string name="updates_section_title">GitHub Updates</string>
+
+    <string name="set_card_appearance">Theme, dark mode &amp; updates</string>
+    <string name="theme_palette_label">Theme color</string>
+    <string name="pal_royal">Royal Blue</string>
+    <string name="pal_navy">Deep Navy</string>
+    <string name="pal_violet">Modern Violet</string>
+    <string name="pal_forest">Forest Sage</string>
+    <string name="dark_mode_label">Display mode</string>
+    <string name="night_system">Follow system</string>
+    <string name="night_light">Light</string>
+    <string name="night_dark">Dark</string>
+
+    <string name="ring_phone_btn">🔔 Ring child phone</string>
+    <string name="ring_sent">Ringing child\'s phone at full volume…</string>
+    <string name="ring_notif_title">Finding this phone</string>
+    <string name="ring_notif_body">Parent triggered a loud ring. Tap to silence.</string>
+    <string name="ring_stop_btn">Stop ringing</string>
+
+    <string name="pause_today_start">Free day today</string>
+    <string name="pause_today_stop">Resume limits</string>
+    <string name="pause_today_active">🎉 Free day active — limits paused today</string>
+    <string name="pause_today_inactive">📅 Limits &amp; schedules active today</string>
+    <string name="pause_today_on_toast">Free day started — limits paused for today</string>
+    <string name="pause_today_off_toast">Daily limits &amp; schedules resumed</string>
+    <string name="child_free_day">🎉 Today is a free day — no time limit today!</string>
+
+    <string name="preset_age_open_btn">⚡ Quick age presets (1-tap setup)</string>
+    <string name="preset_age_title">Choose an age preset</string>
+    <string name="preset_age_onboard_title">Apply recommended rules by age?</string>
+    <string name="preset_age_6_9">Ages 6–9 (2h/day · 20:30 bedtime · safe web)</string>
+    <string name="preset_age_10_13">Ages 10–13 (3h/day · study &amp; bedtime · safe web)</string>
+    <string name="preset_age_14_17">Ages 14–17 (4h/day · 23:00 net off · safe web)</string>
+    <string name="preset_age_applied">Age preset rules applied</string>
+    <string name="skip">Skip</string>
+
+    <string name="wizard_title">Setup wizard</string>
+    <string name="wizard_next_btn">Next step</string>
+    <string name="wizard_progress_title">Setup progress (%1$d/%2$d)</string>
+    <string name="wizard_next_step">Next: %1$s</string>
+    <string name="wiz_step_usage">Usage access permission</string>
+    <string name="wiz_step_guard">App guard &amp; display overlay</string>
+    <string name="wiz_step_net_admin">Device admin &amp; internet filter</string>
+    <string name="wiz_step_location">Location, calls &amp; alerts permission</string>
+    <string name="wiz_step_pair">Scan parent QR code</string>
 </resources>

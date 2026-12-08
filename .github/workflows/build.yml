@@ -105,11 +105,15 @@ jobs:
 
           VERSION_NAME=$(sed -n 's/.*versionName *= *"\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)
           VERSION_CODE=$(sed -n 's/.*versionCode *= *\([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
+          APK_SHA=$(sha256sum family-guardian.apk | cut -d' ' -f1)
           SIZE=$(du -h family-guardian.apk | cut -f1)
           SHORT_SHA=$(git rev-parse --short HEAD)
           BUILT=$(date -u '+%Y-%m-%d %H:%M UTC')
 
           echo "publishing v$VERSION_NAME (code $VERSION_CODE), $SIZE"
+
+          printf '{\n  "versionCode": %s,\n  "versionName": "%s",\n  "apkUrl": "https://github.com/tareknahas85-star/family-guardian/releases/download/latest/family-guardian.apk",\n  "sha256": "%s",\n  "builtAt": "%s"\n}\n' \
+            "$VERSION_CODE" "$VERSION_NAME" "$APK_SHA" "$BUILT" > version.json
 
           {
             printf '**v%s** (versionCode %s) — %s\n\n' "$VERSION_NAME" "$VERSION_CODE" "$SIZE"
@@ -129,7 +133,7 @@ jobs:
               --notes-file release-notes.md
           fi
 
-          gh release upload latest family-guardian.apk --clobber
+          gh release upload latest family-guardian.apk version.json --clobber
 
       - name: Verify the published asset is the build we just made
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

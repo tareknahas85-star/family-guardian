@@ -19,6 +19,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         L10n.init(this)
+        ThemeManager.applyNightMode(this)
         LocaleManager.restore(this)
 
         // ── Notification channels ─────────────────────────────────────────────

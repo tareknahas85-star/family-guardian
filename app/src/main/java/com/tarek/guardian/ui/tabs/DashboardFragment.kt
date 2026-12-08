@@ -9,8 +9,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import com.tarek.guardian.L10n
 import com.tarek.guardian.R
+import com.tarek.guardian.ThemeManager
 import com.tarek.guardian.alerts.AlertNotifier
 import com.tarek.guardian.data.ActivityEvent
 import com.tarek.guardian.data.Alert
@@ -18,6 +20,7 @@ import com.tarek.guardian.data.ChildRequest
 import com.tarek.guardian.databinding.FragmentDashboardBinding
 import com.tarek.guardian.ui.GuardianState
 import com.tarek.guardian.ui.map.GuardianMapHelper
+import com.tarek.guardian.update.UpdateManager
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -47,8 +50,13 @@ class DashboardFragment : TabBase() {
         b.btnFixNotif.setOnClickListener { host?.openNotificationSettings() }
         b.btnFixDoze.setOnClickListener { host?.requestNoDoze() }
         b.btnLocate.setOnClickListener { host?.sendCommand("LOCATE", L10n.s(R.string.locating_child)) }
+        b.btnRingPhone.setOnClickListener { host?.sendCommand("RING_PHONE", L10n.s(R.string.ring_sent)) }
         b.btnPair.setOnClickListener { host?.openPairingWindow() }
         b.btnMap.setOnClickListener { openMap() }
+        b.btnUpdateBanner.setOnClickListener {
+            val info = GuardianState.snapshot.availableUpdate ?: return@setOnClickListener
+            (activity as? AppCompatActivity)?.let { UpdateManager.showAvailableDialog(it, info) }
+        }
 
         b.btnToggleLock.setOnClickListener {
             val locked = GuardianState.snapshot.policy.locked
@@ -59,6 +67,11 @@ class DashboardFragment : TabBase() {
             val timerRunning = p.internetTimerUntil > System.currentTimeMillis()
             val pausedNow = p.internetBlocked && !timerRunning
             host?.setInternetPaused(!pausedNow)
+        }
+        b.btnTogglePauseToday.setOnClickListener {
+            val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+            val active = GuardianState.snapshot.policy.isPausedToday(today)
+            host?.setPausedToday(!active)
         }
 
         b.chipNet15.setOnClickListener { host?.openInternetTimer(15) }
@@ -112,6 +125,11 @@ class DashboardFragment : TabBase() {
     }
 
     override fun render(s: GuardianState.Snapshot) {
+        val upd = s.availableUpdate
+        b.cardUpdateBanner.visibility = if (upd != null) View.VISIBLE else View.GONE
+        if (upd != null) {
+            b.tvUpdateBannerTitle.text = L10n.s(R.string.update_banner_title, upd.versionName)
+        }
         renderRequests(s)
         renderDeviceAndMap(s)
         renderQuickControls(s)
@@ -161,6 +179,11 @@ class DashboardFragment : TabBase() {
             else                      -> L10n.p(R.plurals.offline_days, (s.minutesSinceSeen / 1440).toInt())
         }
         b.tvConnection.text = if (s.isOnline) L10n.s(R.string.online) else L10n.s(R.string.offline)
+        if (ctx != null) {
+            b.tvConnection.setTextColor(
+                if (s.isOnline) ThemeManager.secondaryColor(ctx) else ctx.getColor(R.color.on_surface_variant)
+            )
+        }
         b.tvBattery.text = when {
             s.battery < 0 -> "—"
             s.charging    -> "${s.battery}% ⚡"
@@ -203,7 +226,7 @@ class DashboardFragment : TabBase() {
                 b.tvProtectionPill.text = L10n.s(
                     if (s.externalVpn) R.string.dash_vpn_external else R.string.dash_protection_ok
                 )
-                if (ctx != null) b.tvProtectionPill.setTextColor(ctx.getColor(R.color.secondary_dark))
+                if (ctx != null) b.tvProtectionPill.setTextColor(ThemeManager.secondaryColor(ctx))
             } else {
                 b.tvProtectionPill.text = missing.joinToString("\n")
                 if (ctx != null) b.tvProtectionPill.setTextColor(ctx.getColor(R.color.error))
@@ -220,7 +243,7 @@ class DashboardFragment : TabBase() {
         b.tvLockState.text = L10n.s(if (locked) R.string.state_locked else R.string.state_unlocked)
         b.btnToggleLock.text = L10n.s(if (locked) R.string.unlock else R.string.lock)
         b.btnToggleLock.backgroundTintList = ColorStateList.valueOf(
-            ctx.getColor(if (locked) R.color.secondary else R.color.primary)
+            if (locked) ThemeManager.secondaryColor(ctx) else ThemeManager.primaryColor(ctx)
         )
 
         val now = System.currentTimeMillis()
@@ -238,6 +261,15 @@ class DashboardFragment : TabBase() {
             else -> L10n.s(R.string.state_net_on)
         }
         b.btnToggleNet.text = L10n.s(if (paused) R.string.resume else R.string.pause_internet)
+
+        val todayYmd = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        val freeDay = s.policy.isPausedToday(todayYmd)
+        b.tvPauseTodayState.text = L10n.s(
+            if (freeDay) R.string.pause_today_active else R.string.pause_today_inactive
+        )
+        b.btnTogglePauseToday.text = L10n.s(
+            if (freeDay) R.string.pause_today_stop else R.string.pause_today_start
+        )
     }
 
     private fun renderScreenTime(s: GuardianState.Snapshot) {

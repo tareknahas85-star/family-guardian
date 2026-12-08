@@ -1,54 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      Guardian Flow palette — Teal & Gold.
-      Teal carries trust and safety, Gold means premium/active,
-      amber is a warning, red is danger only.
+      Family Guardian v6.1 Default Palette — Royal Blue & Emerald.
+      Trustworthy royal indigo-blue for actions, emerald for safe/online,
+      amber for warnings, red for danger/SOS only.
     -->
 
-    <!-- Primary — Teal -->
-    <color name="primary">#00897B</color>
-    <color name="primary_dark">#00695C</color>
-    <color name="primary_container">#B2DFDB</color>
+    <!-- Primary — Royal Blue -->
+    <color name="primary">#2563EB</color>
+    <color name="primary_dark">#1D4ED8</color>
+    <color name="primary_container">#DBEAFE</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="on_primary_container">#002019</color>
+    <color name="on_primary_container">#1E3A8A</color>
 
-    <!-- Secondary — Gold/Amber. Used for anything that means "protected / on / premium". -->
-    <color name="secondary">#F9A825</color>
-    <color name="secondary_dark">#F57F17</color>
-    <color name="secondary_container">#FFE082</color>
-    <color name="on_secondary">#3E2D00</color>
-    <color name="on_secondary_container">#3E2D00</color>
+    <!-- Secondary — Emerald -->
+    <color name="secondary">#10B981</color>
+    <color name="secondary_dark">#059669</color>
+    <color name="secondary_container">#D1FAE5</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="on_secondary_container">#064E3B</color>
 
-    <!-- Tertiary — Light Amber. Warnings and time limits. -->
-    <color name="tertiary">#FB8C00</color>
-    <color name="tertiary_container">#FFE0B2</color>
+    <!-- Tertiary — Warm Amber (warnings & time limits) -->
+    <color name="tertiary">#F59E0B</color>
+    <color name="tertiary_container">#FEF3C7</color>
     <color name="on_tertiary">#FFFFFF</color>
-    <color name="on_tertiary_container">#4E2600</color>
+    <color name="on_tertiary_container">#78350F</color>
 
     <!-- Error -->
-    <color name="error">#BA1A1A</color>
-    <color name="error_container">#FFDAD6</color>
+    <color name="error">#DC2626</color>
+    <color name="error_container">#FEE2E2</color>
     <color name="on_error">#FFFFFF</color>
-    <color name="on_error_container">#93000A</color>
+    <color name="on_error_container">#7F1D1D</color>
 
-    <!-- Surfaces — Soft cream/white -->
-    <color name="background">#F5F9F8</color>
-    <color name="surface">#F5F9F8</color>
+    <!-- Surfaces — Clean snow slate & pure white cards -->
+    <color name="background">#F8FAFC</color>
+    <color name="surface">#F8FAFC</color>
     <color name="surface_card">#FFFFFF</color>
-    <color name="surface_container_low">#E8F5E9</color>
-    <color name="surface_container">#E0F2F1</color>
-    <color name="surface_container_high">#B2DFDB</color>
-    <color name="surface_variant">#B2DFDB</color>
+    <color name="surface_container_low">#F1F5F9</color>
+    <color name="surface_container">#E2E8F0</color>
+    <color name="surface_container_high">#CBD5E1</color>
+    <color name="surface_variant">#E2E8F0</color>
 
-    <!-- Text — Dark slate -->
-    <color name="on_surface">#0D2B26</color>
-    <color name="on_surface_variant">#3E5852</color>
-    <color name="outline">#6F7975</color>
-    <color name="outline_variant">#B0C4BE</color>
+    <!-- Text — Deep slate -->
+    <color name="on_surface">#0F172A</color>
+    <color name="on_surface_variant">#475569</color>
+    <color name="outline">#64748B</color>
+    <color name="outline_variant">#CBD5E1</color>
 
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
 
-    <!-- Adaptive icon background — white so it matches the artwork's own tile. -->
+    <!-- Alternate Theme Overlays (Light) -->
+    <!-- Palette 2: Deep Navy & Sky -->
+    <color name="pal_navy_primary">#0284C7</color>
+    <color name="pal_navy_on_primary">#FFFFFF</color>
+    <color name="pal_navy_primary_container">#E0F2FE</color>
+    <color name="pal_navy_on_primary_container">#0C4A6E</color>
+    <color name="pal_navy_secondary">#22C55E</color>
+    <color name="pal_navy_on_secondary">#FFFFFF</color>
+    <color name="pal_navy_secondary_container">#DCFCE7</color>
+    <color name="pal_navy_on_secondary_container">#14532D</color>
+
+    <!-- Palette 3: Modern Violet & Mint -->
+    <color name="pal_violet_primary">#6D28D9</color>
+    <color name="pal_violet_on_primary">#FFFFFF</color>
+    <color name="pal_violet_primary_container">#EDE9FE</color>
+    <color name="pal_violet_on_primary_container">#3B0764</color>
+    <color name="pal_violet_secondary">#14B8A6</color>
+    <color name="pal_violet_on_secondary">#FFFFFF</color>
+    <color name="pal_violet_secondary_container">#CCFBF1</color>
+    <color name="pal_violet_on_secondary_container">#134E4A</color>
+
+    <!-- Palette 4: Forest Sage & Amber -->
+    <color name="pal_forest_primary">#1B5E4A</color>
+    <color name="pal_forest_on_primary">#FFFFFF</color>
+    <color name="pal_forest_primary_container">#D1FAE5</color>
+    <color name="pal_forest_on_primary_container">#064E3B</color>
+    <color name="pal_forest_secondary">#D97706</color>
+    <color name="pal_forest_on_secondary">#FFFFFF</color>
+    <color name="pal_forest_secondary_container">#FEF3C7</color>
+    <color name="pal_forest_on_secondary_container">#78350F</color>
+
+    <!-- Adaptive launcher icon background kept matching bundled foreground PNG -->
     <color name="ic_launcher_background">#00897B</color>
 </resources>

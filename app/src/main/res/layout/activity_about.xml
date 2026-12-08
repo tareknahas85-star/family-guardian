@@ -12,10 +12,10 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/primary"
+        android:background="?attr/colorPrimary"
         app:title="About"
-        app:titleTextColor="#FFFFFF"
-        app:navigationIconTint="#FFFFFF" />
+        app:titleTextColor="?attr/colorOnPrimary"
+        app:navigationIconTint="?attr/colorOnPrimary" />
 
 <ScrollView
     android:layout_width="match_parent"
@@ -56,17 +56,15 @@
             android:layout_height="wrap_content"
             android:text="@string/parent"
             android:textSize="14sp"
-            android:textColor="#555577"
+            android:textColor="@color/on_surface_variant"
             android:layout_marginBottom="20dp" />
 
         <!-- ── E-Signature card ── -->
         <androidx.cardview.widget.CardView
+            style="@style/Card.Guardian"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            xmlns:app="http://schemas.android.com/apk/res-auto">
+            android:layout_marginBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -94,7 +92,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="160dp"
                         android:background="@color/surface_card"
-                        app:penColor="@color/primary"
+                        app:penColor="?attr/colorPrimary"
                         app:penMinWidth="4dp"
                         app:penMaxWidth="8dp" />
 
@@ -138,7 +136,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/edit"
-                        android:textColor="@color/primary" />
+                        android:textColor="?attr/colorPrimary" />
 
                     <!-- Shown only in DRAWING mode: back to the official signature -->
                     <Button
@@ -155,7 +153,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/save"
-                        android:backgroundTint="@color/primary"
+                        android:backgroundTint="?attr/colorPrimary"
                         android:layout_marginStart="8dp"
                         android:visibility="gone" />
 
@@ -165,12 +163,10 @@
 
         <!-- ── Contact info card ── -->
         <androidx.cardview.widget.CardView
+            style="@style/Card.Guardian"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            xmlns:app="http://schemas.android.com/apk/res-auto">
+            android:layout_marginBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -261,7 +257,7 @@
                         android:layout_height="wrap_content"
                         android:text="linkedin.com/in/tarek-nahas-669322382"
                         android:textSize="14sp"
-                        android:textColor="#0077B5" />
+                        android:textColor="?attr/colorPrimary" />
                 </LinearLayout>
 
             </LinearLayout>
@@ -269,12 +265,10 @@
 
         <!-- ── App info card ── -->
         <androidx.cardview.widget.CardView
+            style="@style/Card.Guardian"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="32dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            xmlns:app="http://schemas.android.com/apk/res-auto">
+            android:layout_marginBottom="32dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -297,6 +291,14 @@
                     android:text="v1.0"
                     android:textSize="13sp"
                     android:textColor="@color/on_surface_variant" />
+
+                <Button
+                    android:id="@+id/btnCheckUpdatesAbout"
+                    style="@style/Button.Outline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/check_updates_btn"
+                    android:layout_marginTop="12dp" />
 
             </LinearLayout>
         </androidx.cardview.widget.CardView>

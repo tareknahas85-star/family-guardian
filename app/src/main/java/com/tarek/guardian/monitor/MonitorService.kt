@@ -136,6 +136,8 @@ class MonitorService : Service() {
         }
         if (intent?.action == ACTION_SOS && code.isNotEmpty()) {
             SosReporter.trigger(this, code)
+        } else if (intent?.action == ACTION_STOP_RING) {
+            PhoneRinger.stop(this)
         }
         return START_STICKY
     }
@@ -189,6 +191,7 @@ class MonitorService : Service() {
             FirebaseRepo.trimEvents(code)
             FirebaseRepo.trimTrack(code)
             FirebaseRepo.trimCalls(code)
+            FirebaseRepo.trimAlertsAndUsage(code)
         }
     }
 
@@ -198,21 +201,28 @@ class MonitorService : Service() {
      * can never disagree about what is blocked.
      */
     private fun enforce(usage: Map<String, Int>) {
-        val schedule = ScheduleEvaluator.evaluate(policy.schedules)
+        val todayYmd = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        val pausedToday = policy.isPausedToday(todayYmd)
+        val schedule = if (pausedToday) ScheduleEvaluator.Effect.NONE
+                       else ScheduleEvaluator.evaluate(policy.schedules)
 
         val overLimit = HashSet<String>()
-        policy.limits.forEach { entry ->
-            val parts = entry.split("=")
-            if (parts.size == 2) {
-                val pkg = parts[0]
-                val limit = parts[1].toIntOrNull() ?: return@forEach
-                if ((usage[pkg] ?: 0) >= limit + bonusToday()) overLimit.add(pkg)
+        if (!pausedToday) {
+            policy.limits.forEach { entry ->
+                val parts = entry.split("=")
+                if (parts.size == 2) {
+                    val pkg = parts[0]
+                    val limit = parts[1].toIntOrNull() ?: return@forEach
+                    if ((usage[pkg] ?: 0) >= limit + bonusToday()) overLimit.add(pkg)
+                }
             }
         }
 
         // Whole-device daily budget. "*" tells AppBlockService to bounce every app.
         // Extra minutes the parent approved today stretch the budget for today only.
-        val dailyBudget = if (policy.dailyLimitMinutes > 0) policy.dailyLimitMinutes + bonusToday() else 0
+        val dailyBudget = if (!pausedToday && policy.dailyLimitMinutes > 0) {
+            policy.dailyLimitMinutes + bonusToday()
+        } else 0
         val totalToday = usage.filterKeys { it != packageName }.values.sum()
         val overDailyBudget = dailyBudget > 0 && totalToday >= dailyBudget
 
@@ -247,9 +257,6 @@ class MonitorService : Service() {
             if (System.currentTimeMillis() >= timerUntil) {
                 effectiveBlocked = true
                 policy = policy.copy(internetBlocked = true, internetTimerUntil = 0L)
-                FirebaseRepo.updatePolicy(
-                    code, mapOf("internetBlocked" to true, "internetTimerUntil" to 0L)
-                )
                 EventReporter.record(
                     this, ActivityEvent.INTERNET,
                     L10n.s(R.string.net_timer_ended), L10n.s(R.string.net_auto_reblocked)
@@ -427,10 +434,14 @@ class MonitorService : Service() {
                     )
                 } else {
                     policyMgr.lockNow()
-                    FirebaseRepo.updatePolicy(code, mapOf("locked" to true))
+                    policy = policy.copy(locked = true)
+                    AppBlockService.showLockScreen(this)
                 }
             }
-            "UNLOCK" -> FirebaseRepo.updatePolicy(code, mapOf("locked" to false))
+            "UNLOCK" -> {
+                policy = policy.copy(locked = false)
+                enforce(UsageTracker.todayUsageMinutes(this))
+            }
             "BLOCK_INTERNET" -> {
                 val extVpn = policy.allowExternalVpn && com.tarek.guardian.vpn.VpnState.otherVpnActive(this)
                 // prepare() would kick the other VPN out — see cycle().
@@ -442,23 +453,20 @@ class MonitorService : Service() {
                 } else {
                     FilterVpnService.confirmStillBlocked()
                     FilterVpnService.block(this)
-                    // Clear any pending temporary-open window — a manual block
-                    // means now, not "until the timer says otherwise".
-                    FirebaseRepo.updatePolicy(
-                        code, mapOf("internetBlocked" to true, "internetTimerUntil" to 0L)
-                    )
+                    policy = policy.copy(internetBlocked = true, internetTimerUntil = 0L)
                 }
             }
             "ALLOW_INTERNET" -> {
                 // Tear the block down for real, not just flip a flag.
                 openInternet()
-                FirebaseRepo.updatePolicy(
-                    code, mapOf("internetBlocked" to false, "internetTimerUntil" to 0L)
-                )
+                policy = policy.copy(internetBlocked = false, internetTimerUntil = 0L)
             }
             "BLOCK_APP" -> policyMgr.setAppHidden(c.payload, true)
             "UNBLOCK_APP" -> policyMgr.setAppHidden(c.payload, false)
             "LOCATE" -> LocationReporter.reportOnce(this, code)
+            "RING_PHONE" -> PhoneRinger.start(this)
+            "STOP_RING" -> PhoneRinger.stop(this)
+            "UPDATE_APP" -> com.tarek.guardian.update.UpdateManager.performChildRemoteUpdate(this, policyMgr.isDeviceOwner)
         }
         FirebaseRepo.markDone(code, c.id)
     }
@@ -570,6 +578,7 @@ class MonitorService : Service() {
         private const val TIME_UP_NOTIF = 4107
         private const val TRACK_MAX_GAP_MS = 30 * 60 * 1000L
         const val ACTION_SOS = "com.tarek.guardian.SOS"
+        const val ACTION_STOP_RING = "com.tarek.guardian.STOP_RING"
 
         fun start(ctx: Context) {
             val i = Intent(ctx, MonitorService::class.java)

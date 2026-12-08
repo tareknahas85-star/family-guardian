@@ -42,6 +42,21 @@ It works, but it is a personal project. It is not on Google Play. You build the
 APK yourself, or download it from the
 [latest release](https://github.com/tareknahas85-star/family-guardian/releases/tag/latest).
 
+### What's new in 6.1
+
+- **GitHub Self-Updater & Remote Child Update.** Check GitHub Releases right
+  from Settings or About, download with SHA-256 verification and progress bar,
+  and install in place without losing pairing. Parents can also trigger a
+  remote child update (silent install when Device Owner is active).
+- **Royal Blue theme + 4 color palettes + full Dark Mode.** New Royal Blue &
+  Emerald palette by default, with live Settings switchers for Royal Blue, Deep
+  Navy, Modern Violet, and Forest Sage plus System/Light/Dark modes (including
+  dark-mode OpenStreetMap tiles).
+- **1-tap Age Presets, Ring Child Phone, Free Day & Guided Child Setup.**
+  Recommended age templates (6–9, 10–13, 14–17), full-volume phone ring even
+  when muted, 1-tap Free Day ("Pause limits today"), a numbered 5-step child
+  setup wizard, 8-character pairing codes, and tighter auto-pruning.
+
 ### What's new in 6.0
 
 - **Cleaner 3-tab parent app.** Home (status, map, controls, screen time), Apps &
@@ -207,6 +222,18 @@ GitHub Actions builds the APK on every push.
 
 شغّال، بس هو مشروع شخصي. مو عـ Google Play. إما بتبني ملف APK بإيدك، أو بتنزّلو من
 [صفحة آخر إصدار](https://github.com/tareknahas85-star/family-guardian/releases/tag/latest).
+
+### شو الجديد بـ 6.1
+
+- **تحديث مباشر من GitHub وتحديث جهاز الولد عن بُعد.** زر في الإعدادات وحول
+  يفحص آخر إصدار على GitHub، يحمّله مع فحص SHA-256، ويثبّته فوق التطبيق بدون
+  فقدان الربط، مع زر لتحديث جهاز الولد عن بُعد (تثبيت صامت مع Device Owner).
+- **ثيم الأزرق الملكي + 4 ألوان + الوضع الليلي الكامل.** تصميم جديد بالأزرق
+  الملكي والزمردي، مع إمكانية اختيار اللون (أزرق ملكي، كحلي، بنفسجي، أخضر غابي)
+  والوضع الليلي/النهاري من الإعدادات.
+- **قوالب الأعمار، رنين الموبايل، إجازة اليوم ومعالج إعداد الولد.** ضبط سريع حسب
+  العمر بضغطة زر، رنين موبايل الولد بأعلى صوت حتى لو صامت، إيقاف الحدود لليوم
+  فقط (إجازة اليوم)، معالج خطوة بخطوة للطفل، وأكواد ربط من 8 خانات.
 
 ### شو الجديد بـ 6.0
 

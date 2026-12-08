@@ -99,7 +99,10 @@ class ChildRequestsPanel(
         val limit = policy.dailyLimitMinutes
         val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
         val bonus = if (policy.bonusDate == today) policy.bonusMinutes else 0
-        if (limit <= 0) {
+        if (policy.isPausedToday(today)) {
+            b.childRingWrap.visibility = View.GONE
+            b.tvTimeLeft.text = L10n.s(R.string.child_free_day)
+        } else if (limit <= 0) {
             b.childRingWrap.visibility = View.GONE
             b.tvTimeLeft.text = L10n.s(R.string.child_no_limit)
         } else {
