@@ -7,6 +7,8 @@
 
 **[⬇️ Download latest APK](https://github.com/tareknahas85-star/family-guardian/releases/latest/download/family-guardian.apk)** &nbsp;|&nbsp; **[⬇️ حمّل آخر نسخة APK](https://github.com/tareknahas85-star/family-guardian/releases/latest/download/family-guardian.apk)**
 
+**[📖 Interactive guide (offline)](https://github.com/tareknahas85-star/family-guardian/releases/download/guide-v1.0.0/Family-Guardian-Guide.html)** &nbsp;|&nbsp; **[📖 الدليل التفاعلي (بلا نت)](https://github.com/tareknahas85-star/family-guardian/releases/download/guide-v1.0.0/Family-Guardian-Guide.html)**
+
 [English](#in-english) &nbsp;·&nbsp; [بالعربي](#بالعربي) &nbsp;·&nbsp; [Setup · الإعداد](docs/SETUP.md) &nbsp;·&nbsp; [Privacy · الخصوصية](docs/PRIVACY.md)
 
 ![Build APK](../../actions/workflows/build.yml/badge.svg)
