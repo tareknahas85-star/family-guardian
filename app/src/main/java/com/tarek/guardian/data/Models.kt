@@ -141,7 +141,11 @@ data class Policy(
     /** Optional 4+ digit PIN required to open technical setup on the child phone. */
     var parentPin: String = "",
     /** Date string (yyyyMMdd) when daily limits & schedules are paused ("Free Day"). */
-    var pausedUntilDate: String = ""
+    var pausedUntilDate: String = "",
+    /** Block Power Off / Restart menu while the whole device is locked unless Parent PIN is entered. */
+    var blockPowerWhenLocked: Boolean = true,
+    /** Require Parent PIN for Power Off / Restart at all times (even when unlocked). */
+    var blockPowerAlways: Boolean = false
 ) {
     fun isPausedToday(todayYmd: String): Boolean =
         pausedUntilDate.isNotBlank() && pausedUntilDate == todayYmd

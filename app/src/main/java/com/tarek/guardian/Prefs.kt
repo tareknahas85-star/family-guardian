@@ -77,6 +77,25 @@ object Prefs {
     fun getChildPin(c: Context): String =
         sp(c).getString("child_parent_pin", "") ?: ""
 
+    /** Persists active blocked packages (including "*") so lock state survives offline reboots. */
+    fun setPersistedBlockedPackages(c: Context, pkgs: Set<String>) =
+        sp(c).edit().putStringSet("persisted_blocked", pkgs.toSet()).apply()
+
+    fun getPersistedBlockedPackages(c: Context): HashSet<String> =
+        HashSet(sp(c).getStringSet("persisted_blocked", emptySet()) ?: emptySet())
+
+    fun setPowerGuardPrefs(c: Context, whenLocked: Boolean, always: Boolean) =
+        sp(c).edit()
+            .putBoolean("power_guard_locked", whenLocked)
+            .putBoolean("power_guard_always", always)
+            .apply()
+
+    fun isBlockPowerWhenLocked(c: Context): Boolean =
+        sp(c).getBoolean("power_guard_locked", true)
+
+    fun isBlockPowerAlways(c: Context): Boolean =
+        sp(c).getBoolean("power_guard_always", false)
+
     /**
      * One-shot upgrade flag: turns "notify me about" up to every event type on
      * this parent's phone the first time the policy loads after this feature

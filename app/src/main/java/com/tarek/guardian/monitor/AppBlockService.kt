@@ -7,13 +7,18 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.os.Build
 import android.telecom.TelecomManager
+import com.tarek.guardian.Prefs
+import com.tarek.guardian.data.Alert
+import com.tarek.guardian.data.FirebaseRepo
 import com.tarek.guardian.data.LockCalls
 import com.tarek.guardian.ui.LockScreenActivity
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import com.tarek.guardian.admin.PolicyManager
 import com.tarek.guardian.data.ActivityEvent
@@ -48,6 +53,8 @@ class AppBlockService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var lastSeenPkg: String? = null
+    private var lastContentScanMs: Long = 0L
+    private var lastPowerReportMs: Long = 0L
     private val policyMgr by lazy { PolicyManager(this) }
 
     private val poll = object : Runnable {
@@ -58,34 +65,170 @@ class AppBlockService : AccessibilityService() {
                 // getRootInActiveWindow() can throw/return stale data mid window
                 // transition — never let that kill the polling loop itself.
             }
-            handler.postDelayed(this, POLL_MS)
+            val delay = if (deviceLocked()) POLL_LOCKED_MS else POLL_MS
+            handler.postDelayed(this, delay)
         }
     }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        if (blockedPackages.isEmpty()) restoreFromPrefs(this)
+        if (deviceLocked()) policyMgr.lockNow()
         handler.removeCallbacks(poll)
         handler.post(poll)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event == null) return
+        val type = event.eventType
+        if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        ) return
         val pkg = event.packageName?.toString() ?: return
-        // This callback runs for every window-state change on the device;
-        // an uncaught exception here would take the whole accessibility
-        // service down, silently, for the rest of its life — same lesson as
-        // today's MonitorService fix, applied here too.
+
         try {
-            handleForegroundPackage(pkg)
+            if (shouldBlockPowerMenu() && PowerMenuDetector.isSystemPowerPackage(pkg)) {
+                val now = System.currentTimeMillis()
+                val classHit = type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                    PowerMenuDetector.isPowerDialogClassName(event.className?.toString())
+                val shouldScanText = type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+                    now - lastContentScanMs >= 180L
+                if (classHit || (shouldScanText && scanForPowerMenu(event))) {
+                    lastContentScanMs = now
+                    interceptPowerMenu()
+                    return
+                }
+                if (shouldScanText) lastContentScanMs = now
+            }
+
+            if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                handleForegroundPackage(pkg)
+            }
         } catch (_: Exception) {
         }
     }
 
     /** Backup path — see class doc. */
     private fun pollForeground() {
+        if (shouldBlockPowerMenu() && !PowerGuardOverlay.isShowing && scanWindowsForPowerMenu()) {
+            interceptPowerMenu()
+            return
+        }
         val pkg = rootInActiveWindow?.packageName?.toString() ?: return
         handleForegroundPackage(pkg)
+    }
+
+    private fun shouldBlockPowerMenu(): Boolean {
+        if (System.currentTimeMillis() < powerGraceUntil) return false
+        return (deviceLocked() && blockPowerWhenLocked) || blockPowerAlways
+    }
+
+    private fun scanForPowerMenu(event: AccessibilityEvent): Boolean {
+        val labels = ArrayList<String>(32)
+        val src = try { event.source } catch (_: Exception) { null }
+        if (src != null) {
+            try {
+                collectLabels(src, labels, maxNodes = 80)
+            } finally {
+                @Suppress("DEPRECATION")
+                runCatching { src.recycle() }
+            }
+        }
+        if (PowerMenuDetector.containsPowerMenuLabels(labels)) return true
+        return scanWindowsForPowerMenu()
+    }
+
+    private fun scanWindowsForPowerMenu(): Boolean {
+        val winList = try { windows } catch (_: Exception) { null } ?: return false
+        for (win in winList) {
+            val root = try { win.root } catch (_: Exception) { null } ?: continue
+            try {
+                val winPkg = root.packageName?.toString() ?: ""
+                if (!PowerMenuDetector.isSystemPowerPackage(winPkg)) continue
+                val labels = ArrayList<String>(32)
+                collectLabels(root, labels, maxNodes = 80)
+                if (PowerMenuDetector.containsPowerMenuLabels(labels)) return true
+            } finally {
+                @Suppress("DEPRECATION")
+                runCatching { root.recycle() }
+            }
+        }
+        return false
+    }
+
+    private fun collectLabels(
+        node: AccessibilityNodeInfo,
+        out: MutableList<String>,
+        maxNodes: Int,
+        visited: IntArray = intArrayOf(0)
+    ) {
+        if (visited[0] >= maxNodes) return
+        visited[0]++
+        node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(out::add)
+        node.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(out::add)
+        val count = node.childCount
+        for (i in 0 until count) {
+            if (visited[0] >= maxNodes) break
+            val child = try { node.getChild(i) } catch (_: Exception) { null } ?: continue
+            try {
+                collectLabels(child, out, maxNodes, visited)
+            } finally {
+                @Suppress("DEPRECATION")
+                runCatching { child.recycle() }
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun dismissSystemPowerMenu() {
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            runCatching { sendBroadcast(Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)) }
+        }
+        handler.postDelayed({ runCatching { performGlobalAction(GLOBAL_ACTION_BACK) } }, 150L)
+    }
+
+    private fun interceptPowerMenu() {
+        dismissSystemPowerMenu()
+        val now = System.currentTimeMillis()
+        if (now - lastPowerReportMs >= 30_000L) {
+            lastPowerReportMs = now
+            EventReporter.record(
+                this,
+                ActivityEvent.POWER,
+                L10n.s(R.string.ev_power_blocked),
+                L10n.s(R.string.alert_power_blocked_body)
+            )
+            val pairCode = Prefs.getPairCode(this)
+            if (!pairCode.isNullOrBlank()) {
+                FirebaseRepo.pushAlert(
+                    pairCode,
+                    Alert(
+                        type = Alert.TAMPER,
+                        title = L10n.s(R.string.alert_power_blocked_title),
+                        body = L10n.s(R.string.alert_power_blocked_body),
+                        ts = now
+                    )
+                )
+            }
+        }
+
+        PowerGuardOverlay.show(
+            service = this,
+            onPinVerified = { grantPowerMenuGrace(60_000L) },
+            onWrongPin = {
+                EventReporter.record(
+                    this,
+                    ActivityEvent.POWER,
+                    L10n.s(R.string.alert_power_wrong_pin),
+                    L10n.s(R.string.alert_power_blocked_body)
+                )
+            },
+            onDismissed = {
+                if (deviceLocked()) policyMgr.lockNow()
+            }
+        )
     }
 
     /**
@@ -112,7 +255,7 @@ class AppBlockService : AccessibilityService() {
         // With calls allowed, our own lock screen (the call buttons) takes the
         // place of the launcher, so there is something to call from.
         if (whole && lockCalls != LockCalls.OFF && isLauncher(pkg)) {
-            showLockScreen(this)
+            if (!PowerGuardOverlay.isShowing) showLockScreen(this)
             lastSeenPkg = pkg
             lastForegroundPkg = pkg
             return
@@ -121,18 +264,10 @@ class AppBlockService : AccessibilityService() {
         val isBlocked = whole || blocked.contains(pkg)
 
         if (isBlocked && !isSystemUi(pkg)) {
-            performGlobalAction(GLOBAL_ACTION_HOME)
-            // Whole-device lock ("*", from the parent's "Lock" button or a
-            // schedule) used to rely on the Home bounce above landing, same as
-            // any single blocked app. That is a best-effort action — nothing
-            // guarantees Android actually honours it — whereas Device Admin's
-            // lockNow() is the one enforcement already proven reliable end to
-            // end (confirmed working since v8.7). Firing it here too, every
-            // ~700ms for as long as the phone is unlocked with something in the
-            // foreground, means the screen re-locks almost immediately even on
-            // a device/launcher combination where the Home action alone quietly
-            // does nothing.
-            if (whole) {
+            if (!PowerGuardOverlay.isShowing) {
+                performGlobalAction(GLOBAL_ACTION_HOME)
+            }
+            if (whole && !PowerGuardOverlay.isShowing) {
                 showLockScreen(this)
                 policyMgr.lockNow()
             }
@@ -204,6 +339,7 @@ class AppBlockService : AccessibilityService() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        PowerGuardOverlay.dismiss(notifyCallback = false)
         handler.removeCallbacks(poll)
         super.onDestroy()
     }
@@ -225,8 +361,26 @@ class AppBlockService : AccessibilityService() {
         @Volatile var lockCalls: String = LockCalls.TRUSTED
         /** Show the SOS button on the lock screen. */
         @Volatile var sosOnLock: Boolean = true
+        /** Block Power Off / Restart menu while device is locked (default ON). */
+        @Volatile var blockPowerWhenLocked: Boolean = true
+        /** Block Power Off / Restart menu at all times unless PIN entered. */
+        @Volatile var blockPowerAlways: Boolean = false
+        @Volatile private var powerGraceUntil: Long = 0L
         @Volatile private var graceUntil: Long = 0L
         @Volatile private var instance: AppBlockService? = null
+
+        /** Briefly lets the power menu stay open after Parent PIN is verified. */
+        fun grantPowerMenuGrace(ms: Long) { powerGraceUntil = System.currentTimeMillis() + ms }
+
+        /** Restores lock & power-guard state immediately across offline reboots. */
+        fun restoreFromPrefs(ctx: Context) {
+            val saved = Prefs.getPersistedBlockedPackages(ctx)
+            if (saved.isNotEmpty() && blockedPackages.isEmpty()) {
+                blockedPackages = saved
+            }
+            blockPowerWhenLocked = Prefs.isBlockPowerWhenLocked(ctx)
+            blockPowerAlways = Prefs.isBlockPowerAlways(ctx)
+        }
 
         /** Briefly lets the call screen / permission dialog through, right after a tap on the lock screen. */
         fun grace(ms: Long) { graceUntil = System.currentTimeMillis() + ms }
@@ -247,6 +401,7 @@ class AppBlockService : AccessibilityService() {
 
         /** Frequent enough to close the recents-switch gap without being wasteful. */
         private const val POLL_MS = 700L
+        private const val POLL_LOCKED_MS = 450L
 
         /**
          * Whether the user has actually turned this specific accessibility

@@ -673,4 +673,19 @@
     <string name="wiz_step_net_admin">مسؤول الجهاز وفلتر الإنترنت</string>
     <string name="wiz_step_location">إذن الموقع والمكالمات والتنبيهات</string>
     <string name="wiz_step_pair">مسح رمز QR من جهاز الأهل</string>
+
+    <!-- v6.2 Power Off / Restart PIN Guard -->
+    <string name="power_guard_title">إيقاف التشغيل محمي</string>
+    <string name="power_guard_pin_sub">أدخل رمز PIN للأهل للسماح بإيقاف التشغيل أو إعادة التشغيل.</string>
+    <string name="power_guard_no_pin_sub">الموبايل مقفول من الأهل. الإغلاق أو إعادة التشغيل ممنوع بدون رمز الأهل (حدّد رمز PIN من إعدادات الأهل للسماح بفتحه).</string>
+    <string name="power_guard_unlocked_toast">انفتحت قائمة التشغيل لمدة دقيقة</string>
+    <string name="ev_power_blocked">تم منع إغلاق الجهاز</string>
+    <string name="alert_power_blocked_title">محاولة إغلاق أو إعادة تشغيل</string>
+    <string name="alert_power_blocked_body">حدا حاول يفتح قائمة إيقاف التشغيل أو إعادة التشغيل بدون رمز PIN للأهل.</string>
+    <string name="alert_power_wrong_pin">رمز PIN غلط بقائمة التشغيل</string>
+    <string name="block_power_when_locked">منع الإغلاق والريستارت وقت القفل إلا بـ PIN</string>
+    <string name="block_power_always">منع الإغلاق والريستارت دائماً إلا بـ PIN</string>
+    <string name="set_pin_for_power_title">حدّد رمز PIN للأهل</string>
+    <string name="set_pin_for_power_body">حط رمز من 4 أرقام أو أكتر لتقدر تطفي أو تعيد تشغيل جهاز ولدك وقت بدك بدون ما يقدر لحاله.</string>
+    <string name="lock_sent_set_pin_tip">انبعت القفل. نصيحة: حط رمز PIN بالإعدادات لتقدر تفتح قائمة التشغيل بالرمز.</string>
 </resources>

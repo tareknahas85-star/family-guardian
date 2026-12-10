@@ -662,6 +662,26 @@ class SettingsTabFragment : TabBase() {
             text = L10n.s(R.string.disable_camera)
             setOnCheckedChangeListener { _, on -> if (tag != "bind") host?.savePolicy { it.cameraDisabled = on } }
         }
+        val swPowerLocked = MaterialSwitch(ctx).apply {
+            text = L10n.s(R.string.block_power_when_locked)
+            setOnCheckedChangeListener { _, on ->
+                if (tag == "bind") return@setOnCheckedChangeListener
+                host?.savePolicy { it.blockPowerWhenLocked = on }
+                if (on && GuardianState.snapshot.policy.parentPin.length < 4) {
+                    promptParentPinSetup(ctx)
+                }
+            }
+        }
+        val swPowerAlways = MaterialSwitch(ctx).apply {
+            text = L10n.s(R.string.block_power_always)
+            setOnCheckedChangeListener { _, on ->
+                if (tag == "bind") return@setOnCheckedChangeListener
+                host?.savePolicy { it.blockPowerAlways = on }
+                if (on && GuardianState.snapshot.policy.parentPin.length < 4) {
+                    promptParentPinSetup(ctx)
+                }
+            }
+        }
         val swSos = MaterialSwitch(ctx).apply {
             text = L10n.s(R.string.sos_on_child)
             setOnCheckedChangeListener { _, on -> if (tag != "bind") host?.savePolicy { it.sosEnabled = on } }
@@ -682,6 +702,8 @@ class SettingsTabFragment : TabBase() {
         body.addView(btnAddDomain, topMarginLp(6))
         body.addView(swExtVpn, topMarginLp(10))
         body.addView(swCam)
+        body.addView(swPowerLocked)
+        body.addView(swPowerAlways)
         body.addView(swSos)
         body.addView(swWeekly)
         body.addView(swFeed)
@@ -692,6 +714,8 @@ class SettingsTabFragment : TabBase() {
             setSw(swSafe, p.filterWeb)
             setSw(swExtVpn, p.allowExternalVpn)
             setSw(swCam, p.cameraDisabled)
+            setSw(swPowerLocked, p.blockPowerWhenLocked)
+            setSw(swPowerAlways, p.blockPowerAlways)
             setSw(swSos, p.sosEnabled)
             setSw(swWeekly, p.weeklyReport)
             setSw(swFeed, p.activityFeedEnabled)
@@ -714,6 +738,30 @@ class SettingsTabFragment : TabBase() {
         activeSheetRefresh = refresh
         refresh()
         dlg.show()
+    }
+
+    private fun promptParentPinSetup(ctx: Context) {
+        val pad = dp(ctx, 16)
+        val input = EditText(ctx).apply {
+            hint = L10n.s(R.string.parent_pin_hint)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setPadding(pad, pad / 2, pad, pad / 2)
+        }
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.set_pin_for_power_title)
+            .setMessage(R.string.set_pin_for_power_body)
+            .setView(input)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val pin = input.text.toString().trim()
+                if (pin.length < 4) {
+                    Toast.makeText(ctx, L10n.s(R.string.pin_too_short), Toast.LENGTH_SHORT).show()
+                } else {
+                    host?.savePolicy { it.parentPin = pin }
+                    Toast.makeText(ctx, L10n.s(R.string.saved), Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.later, null)
+            .show()
     }
 
     // ── Sheet 5: Rewards ─────────────────────────────────────────────────────

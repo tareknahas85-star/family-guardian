@@ -603,4 +603,19 @@
     <string name="wiz_step_net_admin">Device admin &amp; internet filter</string>
     <string name="wiz_step_location">Location, calls &amp; alerts permission</string>
     <string name="wiz_step_pair">Scan parent QR code</string>
+
+    <!-- v6.2 Power Off / Restart PIN Guard -->
+    <string name="power_guard_title">Power Off Protected</string>
+    <string name="power_guard_pin_sub">Enter the Parent PIN to turn off or restart this device.</string>
+    <string name="power_guard_no_pin_sub">This phone is locked by a parent. Turning off or restarting is blocked until unlocked (set a Parent PIN in Settings to allow PIN override).</string>
+    <string name="power_guard_unlocked_toast">Power menu unlocked for 60s</string>
+    <string name="ev_power_blocked">Power menu blocked</string>
+    <string name="alert_power_blocked_title">Power off / restart attempt</string>
+    <string name="alert_power_blocked_body">Someone tried to open the Power Off / Restart menu without the Parent PIN.</string>
+    <string name="alert_power_wrong_pin">Wrong PIN on power menu</string>
+    <string name="block_power_when_locked">Require PIN to power off while locked</string>
+    <string name="block_power_always">Always require PIN to power off or restart</string>
+    <string name="set_pin_for_power_title">Set a Parent PIN</string>
+    <string name="set_pin_for_power_body">Set a 4+ digit Parent PIN so only you can unlock the Power Off / Restart menu on your child\'s phone.</string>
+    <string name="lock_sent_set_pin_tip">Lock sent. Tip: set a Parent PIN in Settings to allow PIN override for Power Off.</string>
 </resources>

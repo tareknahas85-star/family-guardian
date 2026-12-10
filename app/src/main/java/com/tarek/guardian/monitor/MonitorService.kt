@@ -71,6 +71,7 @@ class MonitorService : Service() {
         super.onCreate()
         policyMgr = PolicyManager(this)
         geofences = GeofenceEvaluator(this)
+        AppBlockService.restoreFromPrefs(this)
         startForeground(1, buildNotification())
         eventReceiver = DeviceEventReceiver.register(this)
         code = Prefs.getPairCode(this) ?: ""
@@ -233,6 +234,7 @@ class MonitorService : Service() {
         if (overDailyBudget && policy.lockWhenLimitReached) blocked.add("*")
 
         AppBlockService.blockedPackages = blocked
+        Prefs.setPersistedBlockedPackages(this, blocked)
 
         // Device Owner can hard-hide apps, which survives a task-switch; un-hide
         // apps that are no longer blocked (e.g. unblocked, limit raised, or midnight reset).
@@ -395,6 +397,9 @@ class MonitorService : Service() {
 
     private fun applyPolicy(p: Policy) {
         Prefs.setChildPin(this, p.parentPin)
+        Prefs.setPowerGuardPrefs(this, p.blockPowerWhenLocked, p.blockPowerAlways)
+        AppBlockService.blockPowerWhenLocked = p.blockPowerWhenLocked
+        AppBlockService.blockPowerAlways = p.blockPowerAlways
         if (p.childName.isNotBlank()) Prefs.setChildLabel(this, code, p.childName)
 
         AppBlockService.lockCalls = p.lockCalls

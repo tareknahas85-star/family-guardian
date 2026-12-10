@@ -440,10 +440,10 @@ class MainActivity : AppCompatActivity() {
     fun setDeviceLocked(locked: Boolean) {
         if (!::code.isInitialized) return
         savePolicy { it.locked = locked }
-        sendCommand(
-            if (locked) "LOCK_NOW" else "UNLOCK",
-            getString(if (locked) R.string.lock_sent else R.string.unlock_sent)
-        )
+        val pinUnset = locked && GuardianState.snapshot.policy.parentPin.length < 4
+        val msg = if (pinUnset) getString(R.string.lock_sent_set_pin_tip)
+                  else getString(if (locked) R.string.lock_sent else R.string.unlock_sent)
+        sendCommand(if (locked) "LOCK_NOW" else "UNLOCK", msg)
     }
 
     fun setInternetPaused(paused: Boolean) {

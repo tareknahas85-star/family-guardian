@@ -42,6 +42,10 @@ It works, but it is a personal project. It is not on Google Play. You build the
 APK yourself, or download it from the
 [latest release](https://github.com/tareknahas85-star/family-guardian/releases/tag/latest).
 
+### What's new in 6.2
+
+- **Power Off / Restart PIN Guard.** When the child's phone is locked (or always, via Settings), opening the system Power Off / Restart menu immediately dismisses it and shows an in-overlay numeric Parent PIN keypad, sending an alert to the parent.
+
 ### What's new in 6.1
 
 - **GitHub Self-Updater & Remote Child Update.** Check GitHub Releases right
@@ -222,6 +226,10 @@ GitHub Actions builds the APK on every push.
 
 شغّال، بس هو مشروع شخصي. مو عـ Google Play. إما بتبني ملف APK بإيدك، أو بتنزّلو من
 [صفحة آخر إصدار](https://github.com/tareknahas85-star/family-guardian/releases/tag/latest).
+
+### شو الجديد بـ 6.2
+
+- **قفل زر الإغلاق والريستارت برمز الأهل.** وقت يكون جهاز الولد مقفول (أو دائماً من الإعدادات)، محاولة فتح قائمة إيقاف التشغيل أو إعادة التشغيل بتنحظر فوراً وبتطلب رمز PIN الأهل مع تنبيه مباشر لهاتف الأهل.
 
 ### شو الجديد بـ 6.1
 
