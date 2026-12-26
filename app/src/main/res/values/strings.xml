@@ -645,4 +645,13 @@
     <string name="ev_unlocked_offline_temp">Unlocked offline for %1$d min (Parent PIN)</string>
     <string name="alert_lock_wrong_pin_title">Wrong Parent PIN on lock screen</string>
     <string name="alert_lock_wrong_pin_body">3 wrong PIN tries on the locked phone. Input paused for 60 seconds.</string>
+
+    <!-- v6.7 Concept 3 Friendly Break Card -->
+    <string name="lock_break_title_named">Break time, %1$s</string>
+    <string name="lock_break_title_generic">Break time</string>
+    <string name="lock_break_sub_calls">The phone is locked for a short break\nIf you need anything, call mom or dad</string>
+    <string name="lock_break_sub_off">The phone is locked for a short break\nWaiting for parent</string>
+    <string name="lock_quick_call">Quick call</string>
+    <string name="lock_dialer_short">Phone</string>
+    <string name="lock_parent_entry_dashed">Parent entry (unlock)</string>
 </resources>

@@ -715,4 +715,13 @@
     <string name="ev_unlocked_offline_temp">فتح الجهاز أوفلاين لمدة %1$d دقيقة (رمز الأهل)</string>
     <string name="alert_lock_wrong_pin_title">محاولات خاطئة لفتح القفل</string>
     <string name="alert_lock_wrong_pin_body">3 محاولات خاطئة لرمز الأهل على شاشة القفل. تم تجميد الإدخال 60 ثانية.</string>
+
+    <!-- v6.7 Concept 3 Friendly Break Card -->
+    <string name="lock_break_title_named">وقت استراحة يا %1$s</string>
+    <string name="lock_break_title_generic">وقت استراحة</string>
+    <string name="lock_break_sub_calls">الجهاز مقفول الآن لترتاح شوي\nإذا احتجت شي، اتصل بماما أو بابا</string>
+    <string name="lock_break_sub_off">الجهاز مقفول الآن للاستراحة\nبانتظار موافقة الأهل</string>
+    <string name="lock_quick_call">اتصال سريع</string>
+    <string name="lock_dialer_short">الهاتف</string>
+    <string name="lock_parent_entry_dashed">دخول الأهل (فك القفل)</string>
 </resources>

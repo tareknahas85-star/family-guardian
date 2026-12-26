@@ -255,12 +255,14 @@ class MonitorService : Service() {
         syncHiddenApps(appsToHide)
 
         if (shouldLockDevice) {
-            if (!com.tarek.guardian.ui.LockScreenActivity.isVisible) {
+            if (!LockScreenOverlay.isShowing && !com.tarek.guardian.ui.LockScreenActivity.isVisible) {
                 AppBlockService.showLockScreen(this)
             }
-            if (!lastWholeLocked && !com.tarek.guardian.ui.LockScreenActivity.isPinSheetOpen) {
+            if (!lastWholeLocked && !LockScreenOverlay.isPinSheetOpen && !com.tarek.guardian.ui.LockScreenActivity.isPinSheetOpen) {
                 policyMgr.lockNow()
             }
+        } else {
+            LockScreenOverlay.dismiss()
         }
         lastWholeLocked = shouldLockDevice
 
@@ -462,7 +464,6 @@ class MonitorService : Service() {
                     Prefs.clearOfflineUnlock(this)
                     policy = policy.copy(locked = true)
                     enforce(UsageTracker.todayUsageMinutes(this))
-                    policyMgr.lockNow()
                     AppBlockService.showLockScreen(this)
                 }
             }

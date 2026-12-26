@@ -74,7 +74,7 @@ class AppBlockService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         if (blockedPackages.isEmpty()) restoreFromPrefs(this)
-        if (deviceLocked()) policyMgr.lockNow()
+        syncLockOverlay()
         handler.removeCallbacks(poll)
         handler.post(poll)
     }
@@ -118,16 +118,31 @@ class AppBlockService : AccessibilityService() {
             val next = HashSet(blockedPackages).apply { add("*") }
             blockedPackages = next
             Prefs.setPersistedBlockedPackages(this, next)
-            showLockScreen(this)
+            syncLockOverlay()
             policyMgr.lockNow()
             return
         }
+        syncLockOverlay()
         if (shouldBlockPowerMenu() && !PowerGuardOverlay.isShowing && scanWindowsForPowerMenu()) {
             interceptPowerMenu()
             return
         }
         val pkg = rootInActiveWindow?.packageName?.toString() ?: return
         handleForegroundPackage(pkg)
+    }
+
+    private fun syncLockOverlay() {
+        if (!deviceLocked()) {
+            LockScreenOverlay.dismiss()
+            return
+        }
+        if (PowerGuardOverlay.isShowing || inCall() || System.currentTimeMillis() < graceUntil) {
+            LockScreenOverlay.dismiss()
+            return
+        }
+        if (!LockScreenOverlay.isShowing && !LockScreenActivity.isVisible) {
+            LockScreenOverlay.show(this)
+        }
     }
 
     private fun shouldBlockPowerMenu(): Boolean {
@@ -225,6 +240,7 @@ class AppBlockService : AccessibilityService() {
             }
         }
 
+        LockScreenOverlay.dismiss()
         PowerGuardOverlay.show(
             service = this,
             onPinVerified = { grantPowerMenuGrace(60_000L) },
@@ -237,7 +253,7 @@ class AppBlockService : AccessibilityService() {
                 )
             },
             onDismissed = {
-                if (deviceLocked()) policyMgr.lockNow()
+                if (deviceLocked()) syncLockOverlay()
             }
         )
     }
@@ -259,14 +275,15 @@ class AppBlockService : AccessibilityService() {
         // Whole-device lock: a call in progress (or the phone app, when the
         // parent allows all calls) stays usable.
         if (whole && callUiAllowed(pkg)) {
+            LockScreenOverlay.dismiss()
             lastSeenPkg = pkg
             lastForegroundPkg = pkg
             return
         }
-        // Always keep our lock screen in front while locked (even when LockCalls.OFF)
-        // so the Parent Offline PIN unlock button stays reachable.
+        // Always keep our Concept 3 lock overlay in front while locked (even
+        // when LockCalls.OFF) so the Parent Offline PIN entry stays reachable.
         if (whole && isLauncher(pkg)) {
-            if (!PowerGuardOverlay.isShowing) showLockScreen(this)
+            if (!PowerGuardOverlay.isShowing) syncLockOverlay()
             lastSeenPkg = pkg
             lastForegroundPkg = pkg
             return
@@ -279,8 +296,7 @@ class AppBlockService : AccessibilityService() {
                 performGlobalAction(GLOBAL_ACTION_HOME)
             }
             if (whole && !PowerGuardOverlay.isShowing) {
-                showLockScreen(this)
-                policyMgr.lockNow()
+                syncLockOverlay()
             }
             if (changed) {
                 Toast.makeText(this, L10n.s(R.string.blocked_by_parent), Toast.LENGTH_SHORT).show()
@@ -350,6 +366,7 @@ class AppBlockService : AccessibilityService() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        LockScreenOverlay.dismiss()
         PowerGuardOverlay.dismiss(notifyCallback = false)
         handler.removeCallbacks(poll)
         super.onDestroy()
@@ -390,6 +407,7 @@ class AppBlockService : AccessibilityService() {
             val next = HashSet(blockedPackages).apply { remove("*") }
             blockedPackages = next
             Prefs.setPersistedBlockedPackages(ctx, next)
+            LockScreenOverlay.dismiss()
         }
 
         /** Restores lock & power-guard state immediately across offline reboots. */
@@ -421,10 +439,14 @@ class AppBlockService : AccessibilityService() {
 
         /** Brings the lock screen (calls + offline Parent PIN unlock) to the front. */
         fun showLockScreen(ctx: Context) {
-            val c: Context = instance ?: ctx
+            val svc = instance
+            if (svc != null) {
+                LockScreenOverlay.show(svc)
+                return
+            }
             try {
-                c.startActivity(
-                    Intent(c, LockScreenActivity::class.java)
+                ctx.startActivity(
+                    Intent(ctx, LockScreenActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 )
             } catch (_: Exception) {
