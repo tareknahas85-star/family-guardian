@@ -96,6 +96,41 @@ object Prefs {
     fun isBlockPowerAlways(c: Context): Boolean =
         sp(c).getBoolean("power_guard_always", false)
 
+    // ── Offline Parent PIN Unlock & Attempt Guard ───────────────────────────
+
+    fun setOfflineUnlock(c: Context, state: com.tarek.guardian.monitor.OfflineUnlockState) =
+        sp(c).edit()
+            .putBoolean("offline_unlock_perm", state.permanent)
+            .putLong("offline_unlock_until", state.untilMs)
+            .putLong("offline_unlock_at", state.unlockedAtMs)
+            .apply()
+
+    fun getOfflineUnlock(c: Context): com.tarek.guardian.monitor.OfflineUnlockState {
+        val s = sp(c)
+        return com.tarek.guardian.monitor.OfflineUnlockState(
+            permanent = s.getBoolean("offline_unlock_perm", false),
+            untilMs = s.getLong("offline_unlock_until", 0L),
+            unlockedAtMs = s.getLong("offline_unlock_at", 0L)
+        )
+    }
+
+    fun clearOfflineUnlock(c: Context) =
+        sp(c).edit()
+            .remove("offline_unlock_perm")
+            .remove("offline_unlock_until")
+            .remove("offline_unlock_at")
+            .apply()
+
+    fun setPinGuardState(c: Context, fails: Int, cooldownUntilMs: Long) =
+        sp(c).edit()
+            .putInt("pin_guard_fails", fails)
+            .putLong("pin_guard_cooldown_until", cooldownUntilMs)
+            .apply()
+
+    fun getPinFailCount(c: Context): Int = sp(c).getInt("pin_guard_fails", 0)
+
+    fun getPinCooldownUntil(c: Context): Long = sp(c).getLong("pin_guard_cooldown_until", 0L)
+
     /**
      * One-shot upgrade flag: turns "notify me about" up to every event type on
      * this parent's phone the first time the policy loads after this feature

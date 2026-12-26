@@ -54,6 +54,7 @@ class MonitorService : Service() {
     private var eventReceiver: DeviceEventReceiver? = null
     private var lastInternetOff: Boolean? = null
     private var lastOverBudget = false
+    private var lastWholeLocked = false
     private var wasPinned = false
     private var lastOverLimit: Set<String> = emptySet()
 
@@ -227,11 +228,20 @@ class MonitorService : Service() {
         val totalToday = usage.filterKeys { it != packageName }.values.sum()
         val overDailyBudget = dailyBudget > 0 && totalToday >= dailyBudget
 
+        val now = System.currentTimeMillis()
+        val offUnlock = Prefs.getOfflineUnlock(this)
+        val offlineOverrideActive = OfflineUnlockLogic.isUnlockActive(offUnlock, now)
+        if (OfflineUnlockLogic.isTempUnlockExpired(offUnlock, now)) {
+            Prefs.clearOfflineUnlock(this)
+        }
+
+        val shouldLockDevice = !offlineOverrideActive &&
+            (policy.locked || schedule.lockDevice || (overDailyBudget && policy.lockWhenLimitReached))
+
         val blocked = HashSet<String>(policy.blockedApps)
         blocked.addAll(overLimit)
         blocked.addAll(schedule.blockedApps)
-        if (policy.locked || schedule.lockDevice) blocked.add("*")
-        if (overDailyBudget && policy.lockWhenLimitReached) blocked.add("*")
+        if (shouldLockDevice) blocked.add("*") else blocked.remove("*")
 
         AppBlockService.blockedPackages = blocked
         Prefs.setPersistedBlockedPackages(this, blocked)
@@ -244,10 +254,15 @@ class MonitorService : Service() {
         }
         syncHiddenApps(appsToHide)
 
-        if (policy.locked || schedule.lockDevice || (overDailyBudget && policy.lockWhenLimitReached)) {
-            AppBlockService.showLockScreen(this)
-            policyMgr.lockNow()
+        if (shouldLockDevice) {
+            if (!com.tarek.guardian.ui.LockScreenActivity.isVisible) {
+                AppBlockService.showLockScreen(this)
+            }
+            if (!lastWholeLocked && !com.tarek.guardian.ui.LockScreenActivity.isPinSheetOpen) {
+                policyMgr.lockNow()
+            }
         }
+        lastWholeLocked = shouldLockDevice
 
         // A temporary-open window overrides the standing block while it's
         // active. Once it passes, re-block and clear the timer ourselves —
@@ -396,6 +411,9 @@ class MonitorService : Service() {
     }
 
     private fun applyPolicy(p: Policy) {
+        if (!p.locked) {
+            Prefs.clearOfflineUnlock(this)
+        }
         Prefs.setChildPin(this, p.parentPin)
         Prefs.setPowerGuardPrefs(this, p.blockPowerWhenLocked, p.blockPowerAlways)
         AppBlockService.blockPowerWhenLocked = p.blockPowerWhenLocked
@@ -438,12 +456,18 @@ class MonitorService : Service() {
                         L10n.s(R.string.cant_lock_body)
                     )
                 } else {
-                    policyMgr.lockNow()
+                    if (OfflineUnlockLogic.shouldIgnoreLockCommand(Prefs.getOfflineUnlock(this), c.ts)) {
+                        return
+                    }
+                    Prefs.clearOfflineUnlock(this)
                     policy = policy.copy(locked = true)
+                    enforce(UsageTracker.todayUsageMinutes(this))
+                    policyMgr.lockNow()
                     AppBlockService.showLockScreen(this)
                 }
             }
             "UNLOCK" -> {
+                Prefs.clearOfflineUnlock(this)
                 policy = policy.copy(locked = false)
                 enforce(UsageTracker.todayUsageMinutes(this))
             }

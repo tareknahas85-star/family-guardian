@@ -689,4 +689,30 @@
     <string name="set_pin_for_power_title">حدّد رمز PIN للأهل</string>
     <string name="set_pin_for_power_body">حط رمز من 4 أرقام أو أكتر لتقدر تطفي أو تعيد تشغيل جهاز ولدك وقت بدك بدون ما يقدر لحاله.</string>
     <string name="lock_sent_set_pin_tip">انبعت القفل. نصيحة: حط رمز PIN بالإعدادات لتقدر تفتح قائمة التشغيل بالرمز.</string>
+
+    <!-- v6.6 Calm Guardian Clock Lock Screen + Offline Parent PIN Unlock -->
+    <string name="lock_parent_short">الأهل</string>
+    <string name="lock_offline_badge">غير متصل</string>
+    <string name="lock_online_badge">متصل</string>
+    <string name="lock_title_v2">الجهاز مقفول مؤقتاً</string>
+    <string name="lock_sub_calls_allowed">بانتظار موافقة الأهل · يمكنك الاتصال بالأرقام المسموحة</string>
+    <string name="lock_sub_calls_off">بانتظار موافقة الأهل · المكالمات متوقفة حالياً</string>
+    <string name="lock_allowed_contacts">أرقام الاتصال المسموحة</string>
+    <string name="lock_unlock_parent_btn">فتح الجهاز برمز الأهل</string>
+    <string name="lock_pin_sheet_title">فتح الجهاز أوفلاين</string>
+    <string name="lock_pin_sheet_sub">أدخل رمز الأهل</string>
+    <string name="lock_pin_mode_perm">فتح دائم</string>
+    <string name="lock_pin_mode_30m">30 دقيقة</string>
+    <string name="lock_pin_mode_60m">ساعة</string>
+    <string name="lock_pin_clear">مسح</string>
+    <string name="lock_pin_security_note">يُجمّد الإدخال 60 ثانية بعد 3 محاولات خاطئة</string>
+    <string name="lock_pin_wrong_attempts">رمز غير صحيح (متبقي %1$d محاولات)</string>
+    <string name="lock_pin_cooldown">محاولات خاطئة كثيرة · حاول بعد %1$d ثانية</string>
+    <string name="lock_pin_not_set">لم يتم تعيين رمز PIN للأهل بعد. حدّد رمزاً من 4 أرقام أو أكثر من إعدادات العائلة على جهاز الأهل.</string>
+    <string name="lock_unlocked_perm_toast">تم فتح الجهاز برمز الأهل</string>
+    <string name="lock_unlocked_temp_toast">تم فتح الجهاز لمدة %1$d دقيقة</string>
+    <string name="ev_unlocked_offline_perm">فتح الجهاز أوفلاين (رمز الأهل)</string>
+    <string name="ev_unlocked_offline_temp">فتح الجهاز أوفلاين لمدة %1$d دقيقة (رمز الأهل)</string>
+    <string name="alert_lock_wrong_pin_title">محاولات خاطئة لفتح القفل</string>
+    <string name="alert_lock_wrong_pin_body">3 محاولات خاطئة لرمز الأهل على شاشة القفل. تم تجميد الإدخال 60 ثانية.</string>
 </resources>

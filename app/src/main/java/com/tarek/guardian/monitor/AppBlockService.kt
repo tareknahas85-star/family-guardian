@@ -111,6 +111,17 @@ class AppBlockService : AccessibilityService() {
 
     /** Backup path — see class doc. */
     private fun pollForeground() {
+        val u = Prefs.getOfflineUnlock(this)
+        val now = System.currentTimeMillis()
+        if (OfflineUnlockLogic.isTempUnlockExpired(u, now)) {
+            Prefs.clearOfflineUnlock(this)
+            val next = HashSet(blockedPackages).apply { add("*") }
+            blockedPackages = next
+            Prefs.setPersistedBlockedPackages(this, next)
+            showLockScreen(this)
+            policyMgr.lockNow()
+            return
+        }
         if (shouldBlockPowerMenu() && !PowerGuardOverlay.isShowing && scanWindowsForPowerMenu()) {
             interceptPowerMenu()
             return
@@ -252,9 +263,9 @@ class AppBlockService : AccessibilityService() {
             lastForegroundPkg = pkg
             return
         }
-        // With calls allowed, our own lock screen (the call buttons) takes the
-        // place of the launcher, so there is something to call from.
-        if (whole && lockCalls != LockCalls.OFF && isLauncher(pkg)) {
+        // Always keep our lock screen in front while locked (even when LockCalls.OFF)
+        // so the Parent Offline PIN unlock button stays reachable.
+        if (whole && isLauncher(pkg)) {
             if (!PowerGuardOverlay.isShowing) showLockScreen(this)
             lastSeenPkg = pkg
             lastForegroundPkg = pkg
@@ -372,11 +383,32 @@ class AppBlockService : AccessibilityService() {
         /** Briefly lets the power menu stay open after Parent PIN is verified. */
         fun grantPowerMenuGrace(ms: Long) { powerGraceUntil = System.currentTimeMillis() + ms }
 
+        /** Applies a local offline unlock (permanent or temporary) using Parent PIN. */
+        fun applyOfflineUnlock(ctx: Context, mode: UnlockMode) {
+            val state = OfflineUnlockLogic.createForMode(mode, System.currentTimeMillis())
+            Prefs.setOfflineUnlock(ctx, state)
+            val next = HashSet(blockedPackages).apply { remove("*") }
+            blockedPackages = next
+            Prefs.setPersistedBlockedPackages(ctx, next)
+        }
+
         /** Restores lock & power-guard state immediately across offline reboots. */
         fun restoreFromPrefs(ctx: Context) {
             val saved = Prefs.getPersistedBlockedPackages(ctx)
             if (saved.isNotEmpty() && blockedPackages.isEmpty()) {
-                blockedPackages = saved
+                blockedPackages = HashSet(saved)
+            }
+            val u = Prefs.getOfflineUnlock(ctx)
+            val now = System.currentTimeMillis()
+            if (OfflineUnlockLogic.isUnlockActive(u, now)) {
+                val next = HashSet(blockedPackages).apply { remove("*") }
+                blockedPackages = next
+                Prefs.setPersistedBlockedPackages(ctx, next)
+            } else if (OfflineUnlockLogic.isTempUnlockExpired(u, now)) {
+                Prefs.clearOfflineUnlock(ctx)
+                val next = HashSet(blockedPackages).apply { add("*") }
+                blockedPackages = next
+                Prefs.setPersistedBlockedPackages(ctx, next)
             }
             blockPowerWhenLocked = Prefs.isBlockPowerWhenLocked(ctx)
             blockPowerAlways = Prefs.isBlockPowerAlways(ctx)
@@ -387,13 +419,13 @@ class AppBlockService : AccessibilityService() {
 
         fun deviceLocked(): Boolean = blockedPackages.contains("*")
 
-        /** Brings the lock screen with the call buttons to the front. No-op when calls are off. */
+        /** Brings the lock screen (calls + offline Parent PIN unlock) to the front. */
         fun showLockScreen(ctx: Context) {
-            if (lockCalls == LockCalls.OFF) return
             val c: Context = instance ?: ctx
             try {
                 c.startActivity(
-                    Intent(c, LockScreenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    Intent(c, LockScreenActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 )
             } catch (_: Exception) {
             }

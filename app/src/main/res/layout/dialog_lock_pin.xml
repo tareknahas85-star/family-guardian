@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:background="@drawable/bg_pin_sheet"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="24dp">
+
+    <!-- Drag handle -->
+    <View
+        android:layout_width="42dp"
+        android:layout_height="4dp"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/bg_lock_pill" />
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp">
+
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_pin_key_badge">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_lock_key"
+                android:contentDescription="@null" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvPinTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/beiruti_extrabold"
+                android:textSize="21sp"
+                android:textColor="#FFFFFF"
+                android:text="@string/lock_pin_sheet_title" />
+
+            <TextView
+                android:id="@+id/tvPinSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/ibm_plex_sans_arabic_regular"
+                android:textSize="12sp"
+                android:textColor="#94A8C4"
+                android:text="@string/lock_pin_sheet_sub" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/btnPinClose"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@drawable/bg_lock_pill"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:text="✕"
+            android:textSize="15sp"
+            android:textColor="#94A8C4" />
+    </LinearLayout>
+
+    <!-- Shown only if Parent PIN has not been set yet -->
+    <TextView
+        android:id="@+id/tvPinNoPinNotice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="14dp"
+        android:paddingBottom="18dp"
+        android:fontFamily="@font/ibm_plex_sans_arabic_regular"
+        android:textSize="13.5sp"
+        android:lineSpacingExtra="4sp"
+        android:textColor="#F4A261"
+        android:text="@string/lock_pin_not_set"
+        android:visibility="gone" />
+
+    <!-- PIN entry content -->
+    <LinearLayout
+        android:id="@+id/llPinContent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+
+        <!-- Dynamic PIN indicator dots -->
+        <LinearLayout
+            android:id="@+id/llPinDots"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layoutDirection="ltr"
+            android:gravity="center"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:id="@+id/tvPinError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="22dp"
+            android:gravity="center"
+            android:fontFamily="@font/ibm_plex_sans_arabic_semibold"
+            android:textSize="12sp"
+            android:textColor="#FF7B80"
+            android:layout_marginBottom="10dp" />
+
+        <!-- Unlock mode chips: Permanent | 30 min | 1 hour -->
+        <LinearLayout
+            android:id="@+id/llPinModes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="14dp">
+
+            <TextView
+                android:id="@+id/btnModePerm"
+                android:layout_width="0dp"
+                android:layout_weight="1.15"
+                android:layout_height="38dp"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="@drawable/bg_pin_mode_active"
+                android:fontFamily="@font/ibm_plex_sans_arabic_semibold"
+                android:textSize="12.5sp"
+                android:textColor="#FFFFFF"
+                android:text="@string/lock_pin_mode_perm" />
+
+            <TextView
+                android:id="@+id/btnMode30m"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="@drawable/bg_pin_mode_idle"
+                android:fontFamily="@font/ibm_plex_sans_arabic_semibold"
+                android:textSize="12.5sp"
+                android:textColor="#94A8C4"
+                android:text="@string/lock_pin_mode_30m" />
+
+            <TextView
+                android:id="@+id/btnMode60m"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="@drawable/bg_pin_mode_idle"
+                android:fontFamily="@font/ibm_plex_sans_arabic_semibold"
+                android:textSize="12.5sp"
+                android:textColor="#94A8C4"
+                android:text="@string/lock_pin_mode_60m" />
+        </LinearLayout>
+
+        <!-- Built-in 3x4 numeric keypad (LTR so 1-2-3 reads left-to-right everywhere) -->
+        <LinearLayout
+            android:id="@+id/llKeypad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layoutDirection="ltr">
+
+            <!-- Row 1: 1 2 3 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="9dp">
+
+                <TextView
+                    android:id="@+id/btnKey1"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="1" />
+
+                <TextView
+                    android:id="@+id/btnKey2"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="9dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="2" />
+
+                <TextView
+                    android:id="@+id/btnKey3"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="9dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="3" />
+            </LinearLayout>
+
+            <!-- Row 2: 4 5 6 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="9dp">
+
+                <TextView
+                    android:id="@+id/btnKey4"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="4" />
+
+                <TextView
+                    android:id="@+id/btnKey5"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="9dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="5" />
+
+                <TextView
+                    android:id="@+id/btnKey6"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="9dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="6" />
+            </LinearLayout>
+
+            <!-- Row 3: 7 8 9 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="9dp">
+
+                <TextView
+                    android:id="@+id/btnKey7"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="7" />
+
+                <TextView
+                    android:id="@+id/btnKey8"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="9dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="8" />
+
+                <TextView
+                    android:id="@+id/btnKey9"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="9dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="9" />
+            </LinearLayout>
+
+            <!-- Row 4: Clear 0 Backspace -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:id="@+id/btnKeyClear"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/ibm_plex_sans_arabic_semibold"
+                    android:textSize="13sp"
+                    android:textColor="#94A8C4"
+                    android:text="@string/lock_pin_clear" />
+
+                <TextView
+                    android:id="@+id/btnKey0"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="9dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="24sp"
+                    android:textColor="#FFFFFF"
+                    android:text="0" />
+
+                <FrameLayout
+                    android:id="@+id/btnKeyBack"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="9dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="@drawable/bg_lock_key">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_lock_backspace"
+                        android:contentDescription="@null" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Security note pill -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_pin_mode_idle"
+            android:paddingStart="12dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp">
+
+            <ImageView
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:src="@drawable/ic_lock_shield"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/ibm_plex_sans_arabic_regular"
+                android:textSize="11sp"
+                android:textColor="#94A8C4"
+                android:text="@string/lock_pin_security_note" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

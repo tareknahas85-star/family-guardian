@@ -619,4 +619,30 @@
     <string name="set_pin_for_power_title">Set a Parent PIN</string>
     <string name="set_pin_for_power_body">Set a 4+ digit Parent PIN so only you can unlock the Power Off / Restart menu on your child\'s phone.</string>
     <string name="lock_sent_set_pin_tip">Lock sent. Tip: set a Parent PIN in Settings to allow PIN override for Power Off.</string>
+
+    <!-- v6.6 Calm Guardian Clock Lock Screen + Offline Parent PIN Unlock -->
+    <string name="lock_parent_short">Parent</string>
+    <string name="lock_offline_badge">Offline</string>
+    <string name="lock_online_badge">Connected</string>
+    <string name="lock_title_v2">Phone temporarily locked</string>
+    <string name="lock_sub_calls_allowed">Waiting for parent · You can call allowed numbers</string>
+    <string name="lock_sub_calls_off">Waiting for parent · Calls are paused right now</string>
+    <string name="lock_allowed_contacts">Allowed contacts</string>
+    <string name="lock_unlock_parent_btn">Unlock with Parent PIN</string>
+    <string name="lock_pin_sheet_title">Offline Parent Unlock</string>
+    <string name="lock_pin_sheet_sub">Enter Parent PIN</string>
+    <string name="lock_pin_mode_perm">Unlock</string>
+    <string name="lock_pin_mode_30m">30 min</string>
+    <string name="lock_pin_mode_60m">1 hour</string>
+    <string name="lock_pin_clear">Clear</string>
+    <string name="lock_pin_security_note">Locks input for 60s after 3 wrong tries</string>
+    <string name="lock_pin_wrong_attempts">Wrong PIN (%1$d tries left)</string>
+    <string name="lock_pin_cooldown">Too many wrong tries · Try again in %1$ds</string>
+    <string name="lock_pin_not_set">No Parent PIN is set yet. Set a 4+ digit PIN in Family settings on the parent phone.</string>
+    <string name="lock_unlocked_perm_toast">Device unlocked by Parent PIN</string>
+    <string name="lock_unlocked_temp_toast">Device unlocked for %1$d minutes</string>
+    <string name="ev_unlocked_offline_perm">Unlocked offline (Parent PIN)</string>
+    <string name="ev_unlocked_offline_temp">Unlocked offline for %1$d min (Parent PIN)</string>
+    <string name="alert_lock_wrong_pin_title">Wrong Parent PIN on lock screen</string>
+    <string name="alert_lock_wrong_pin_body">3 wrong PIN tries on the locked phone. Input paused for 60 seconds.</string>
 </resources>

@@ -1,34 +1,277 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:background="?android:attr/colorBackground">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:gravity="center_horizontal"
-        android:padding="24dp">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="32dp" android:text="🔒" android:textSize="56sp" />
-        <TextView android:id="@+id/tvLockTitle" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="12dp"
-            android:textSize="24sp" android:textStyle="bold"
-            android:textColor="@color/on_surface" android:text="@string/lock_title" />
-        <TextView android:id="@+id/tvLockSub" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="8dp"
-            android:layout_marginBottom="12dp" android:textSize="15sp"
-            android:textColor="@color/on_surface_variant" android:text="@string/lock_subtitle" />
-        <LinearLayout android:id="@+id/lockNumbersHost" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:orientation="vertical" />
-        <TextView android:id="@+id/tvLockEmpty" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="8dp"
-            android:textSize="14sp" android:textColor="@color/on_surface_variant"
-            android:text="@string/lock_no_numbers" android:visibility="gone" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@drawable/bg_lock_screen">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="22dp">
+
+        <!-- ══ Top Status Bar: Network Pill + Parent Pill ══ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:id="@+id/llLockNetPill"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_lock_pill"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp">
+
+                <View
+                    android:id="@+id/viewNetDot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/bg_lock_status_dot" />
+
+                <TextView
+                    android:id="@+id/tvLockNetStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:fontFamily="@font/ibm_plex_sans_arabic_semibold"
+                    android:textSize="12sp"
+                    android:textColor="#E2ECF7"
+                    android:text="@string/lock_offline_badge" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/btnLockParentTop"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="@drawable/bg_lock_pill"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp">
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:src="@drawable/ic_lock_key"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="@font/ibm_plex_sans_arabic_semibold"
+                    android:textSize="12sp"
+                    android:textColor="#E2ECF7"
+                    android:text="@string/lock_parent_short" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ══ Center Clock Hero ══ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="20dp">
+
+            <FrameLayout
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:background="@drawable/bg_lock_emblem_ring"
+                android:layout_marginBottom="10dp">
+
+                <ImageView
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_launcher_foreground"
+                    android:contentDescription="@string/app_name" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvLockTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layoutDirection="ltr"
+                android:includeFontPadding="false"
+                android:fontFamily="@font/beiruti_extrabold"
+                android:textSize="62sp"
+                android:letterSpacing="0.02"
+                android:textColor="#FFFFFF"
+                android:text="09:42" />
+
+            <TextView
+                android:id="@+id/tvLockDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/ibm_plex_sans_arabic_regular"
+                android:textSize="13.5sp"
+                android:textColor="#94A8C4" />
+        </LinearLayout>
+
+        <!-- ══ Dark Navy Hero Status Card ══ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card.Hero"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardCornerRadius="22dp"
+            app:strokeColor="#6B00B4D8"
+            app:strokeWidth="1.2dp"
+            android:layout_marginBottom="18dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:background="@drawable/bg_hero_glow_overlay"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
+
+                <TextView
+                    android:id="@+id/tvLockTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/beiruti_extrabold"
+                    android:textSize="22sp"
+                    android:textColor="#FFFFFF"
+                    android:gravity="center"
+                    android:text="@string/lock_title_v2" />
+
+                <TextView
+                    android:id="@+id/tvLockSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="@font/ibm_plex_sans_arabic_regular"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="3sp"
+                    android:textColor="#94A8C4"
+                    android:gravity="center"
+                    android:text="@string/lock_sub_calls_allowed" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══ Allowed Contacts Bento Section ══ -->
+        <LinearLayout
+            android:id="@+id/llLockCallsSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/ibm_plex_sans_arabic_semibold"
+                android:textSize="12sp"
+                android:textColor="#94A8C4"
+                android:layout_marginBottom="10dp"
+                android:text="@string/lock_allowed_contacts" />
+
+            <LinearLayout
+                android:id="@+id/lockNumbersHost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/tvLockEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="12dp"
+                android:fontFamily="@font/ibm_plex_sans_arabic_regular"
+                android:textSize="13sp"
+                android:textColor="#94A8C4"
+                android:text="@string/lock_no_numbers"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLockOpenPhone"
+                style="@style/Button.HeroOutline"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                app:icon="@drawable/ic_lock_phone"
+                app:iconTint="#94A8C4"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:cornerRadius="16dp"
+                app:backgroundTint="#182D4D"
+                app:strokeColor="#1E355A"
+                android:text="@string/lock_open_phone"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Flexible Spacer -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="20dp" />
+
+        <!-- ══ Bottom Actions: Parent Offline PIN + SOS ══ -->
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLockOpenPhone" style="@style/Button.Outline"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="20dp" android:text="@string/lock_open_phone"
-            android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLockSos" style="@style/Button.Danger"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="28dp" android:text="@string/sos_button" />
+            android:id="@+id/btnLockParentPin"
+            style="@style/Button.HeroOutline"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            app:icon="@drawable/ic_lock_key"
+            app:iconTint="#F15A24"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:strokeColor="#2B4A78"
+            android:textColor="#FFFFFF"
+            android:text="@string/lock_unlock_parent_btn" />
+
+        <LinearLayout
+            android:id="@+id/btnLockSos"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@drawable/bg_lock_sos_btn">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_lock_sos"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/tvLockSosLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/ibm_plex_sans_arabic_semibold"
+                android:textSize="14sp"
+                android:textColor="#FF8589"
+                android:text="@string/sos_button" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
