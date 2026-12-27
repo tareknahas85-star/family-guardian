@@ -23,7 +23,13 @@
 
 [بالعربي](#arabic) &nbsp;·&nbsp; [English](#english) &nbsp;·&nbsp; [الإعداد · Setup](docs/SETUP.md) &nbsp;·&nbsp; [الخصوصية · Privacy](docs/PRIVACY.md) &nbsp;·&nbsp; [شو الجديد · Changelog](CHANGELOG.md)
 
-![Family Guardian poster](docs/Family-Guardian-poster.png)
+| اختيار الجهاز<br>Choose the phone | لوحة الأهل<br>Parent dashboard | التطبيقات والحدود<br>Apps and limits | الإعدادات<br>Settings |
+|:---:|:---:|:---:|:---:|
+| ![family-guardian: Choose the phone](docs/screenshots/role.png) | ![family-guardian: Parent dashboard](docs/screenshots/dashboard.png) | ![family-guardian: Apps and limits](docs/screenshots/apps.png) | ![family-guardian: Settings](docs/screenshots/settings.png) |
+
+<sub>لقطات حقيقية من شاشات التطبيق، ببيانات تجريبية لولد وهمي.</sub>
+
+<sub>Real app screens, filled with demo data for a made-up child.</sub>
 
 </div>
 
