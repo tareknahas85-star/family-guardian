@@ -15,6 +15,7 @@
 # Family Guardian
 
 **رقابة أبوية لأندرويد: تطبيق واحد، وضعين، والولد دايماً بيعرف.**
+
 *Parental control for Android: one app, two modes, and the child always knows.*
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-D84A32.svg)](LICENSE)
@@ -35,6 +36,7 @@
 | [⬇️ family-guardian.apk](https://github.com/tareknahas85-star/family-guardian/releases/latest/download/family-guardian.apk) | [⬇️ الدليل التفاعلي، بيشتغل بلا نت · Interactive guide, works offline](https://github.com/tareknahas85-star/family-guardian/releases/download/guide-v1.0.0/Family-Guardian-Guide.html) |
 
 نفس الملف بيتثبّت على التلفونين: تلفونك وتلفون الولد.
+
 *The same file goes on both phones: yours and your child's.*
 
 ---
