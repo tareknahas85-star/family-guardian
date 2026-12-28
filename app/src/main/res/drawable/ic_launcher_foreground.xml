@@ -1,57 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    TaNa Lab vector version of the Family Guardian icon (Guardian House:
-    #0B192C disc, #00B4D8 open circuit house + terminal dots, #F15A24 core).
-    Used by SOS widget preview and vector contexts; launcher uses mipmap-* PNGs.
--->
+<!-- Launcher icon symbol, inside the adaptive icon safe circle -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Navy disc so previews read cleanly on both light and dark surfaces -->
-    <path
-        android:fillColor="#0B192C"
-        android:pathData="M54,14 A40,40 0 1,1 53.99,14 Z" />
-
-    <!-- Roof -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#00B4D8"
-        android:strokeWidth="4.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M32.5,52.3 L54,33.3 L75.5,52.3" />
-
-    <!-- Left circuit wall -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#00B4D8"
-        android:strokeWidth="4.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M39.2,49.3 L39.2,71.3 L48.2,71.3" />
-
-    <!-- Right circuit wall -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#00B4D8"
-        android:strokeWidth="4.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M68.8,49.3 L68.8,71.3 L59.8,71.3" />
-
-    <!-- Terminal circuit dots -->
-    <path
-        android:fillColor="#00B4D8"
-        android:pathData="M48.2,68.6 A2.7,2.7 0 1,1 48.19,68.6 Z" />
-    <path
-        android:fillColor="#00B4D8"
-        android:pathData="M59.8,68.6 A2.7,2.7 0 1,1 59.79,68.6 Z" />
-
-    <!-- Single Orange Focal Core -->
-    <path
-        android:fillColor="#F15A24"
-        android:pathData="M54,49.5 A5.9,5.9 0 1,1 53.99,49.5 Z" />
+    <group
+        android:scaleX="1.27"
+        android:scaleY="1.27"
+        android:translateX="23.52"
+        android:translateY="23.52">
+        <path
+            android:pathData="M24 4l17 6v12c0 11-7 18-17 22C14 40 7 33 7 22V10z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M16,17 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M13 31v-1c0-8 14-8 14 0v1"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M28.4,24 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0 Z"
+            android:fillColor="#F15A24" />
+    </group>
 </vector>

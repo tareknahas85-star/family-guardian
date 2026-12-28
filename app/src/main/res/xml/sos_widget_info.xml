@@ -4,7 +4,7 @@
     android:minHeight="110dp"
     android:maxWidth="360dp"
     android:maxHeight="180dp"
-    android:previewImage="@drawable/ic_launcher_foreground"
+    android:previewImage="@drawable/ic_launcher"
     android:initialLayout="@layout/widget_sos"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="keyguard|home_screen"
