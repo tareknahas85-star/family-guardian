@@ -9,6 +9,10 @@
 
 ## In English
 
+### What's new in 6.8
+
+- **New app icon** on the launcher, splash screen and SOS widget. Nothing else changed, and pairing is kept.
+
 ### What's new in 6.3–6.4
 
 - **Official TaNa Lab Identity Icon & Visual Theme (Default):** New **TaNa Lab Brand Kit** Guardian House launcher icon and unified DayNight theme across Light (`#F7F9FC`, `#0B192C`, `#0096C7`, `#F15A24`) and Dark (`#0B192C`, `#13243D`, `#1E355A`, `#00B4D8`) modes, while keeping Royal Blue, Deep Navy, Modern Violet, and Forest Sage selectable in Settings.
@@ -68,6 +72,10 @@
 <a id="arabic"></a>
 
 ## بالعربي
+
+### شو الجديد بـ 6.8
+
+- **أيقونة جديدة** للتطبيق وشاشة البداية وزر الطوارئ. باقي الميزات ما تغيّرت، والربط بيضل متل ما هو.
 
 ### شو الجديد بـ 6.3–6.4
 
